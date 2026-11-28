@@ -104,6 +104,7 @@ end
 function B.SideOf(e)
   local db = DB()
   if not db or not e or not e.id or e.empty then return nil end
+  if e.locked then return nil end -- (28 Nov: a locked item stays in the bag)
   local q = B.QuiverShown()
   if q and e.bag == q then return "quiver" end
   if B.BankSlot(e.bag, e.slot, e.id) then return "bank" end
@@ -412,7 +413,7 @@ do
   end
   function B.SideChecks()
     local db = ns.del
-    local on = hasClean() and db and true or false
+    local on = hasClean() and db and not B.picking and true or false -- (28 Nov: hidden while you pick items)
     for _, cb in ipairs({ sellC, delC, oSellC, oDelC }) do cb:SetShown(on) end
     if not on then return end
     sellC:SetChecked(db.alwaysSell ~= false)
@@ -461,8 +462,10 @@ drop = function(key)
   local id, link = ns.CursorItem()
   if not db or not id then return end
   local bag, slot = heldSlot(id) -- (noted before the cursor lets go of it)
-  ClearCursor()
+  local nb, nsl = B.LetGo and B.LetGo(id) -- (28 Nov: a split part lands in a free slot, and that one goes in the box)
+  if nb then bag, slot = nb, nsl elseif not B.LetGo then ClearCursor() end
   if B.Sets and B.Sets.Of(id) and B.SetRefuse then return B.SetRefuse(id, link) end -- (19 Nov: set items stay put)
+  if bag and ns.ItemLocked and ns.ItemLocked(bag, slot, id) then return ns.LockRefuse(link, "it can't go in a box") end -- (28 Nov)
   local name = shown(id, link)
   if db.hidden and db.hidden[id] then db.hidden[id] = nil end
   if key == "haul" then key = "once" end -- (19 Nov: dropped on the Haul box: like Once)
@@ -587,6 +590,7 @@ function B.AltClick(e, button)
       B.Changed()
     end
   elseif button == "LeftButton" then
+    if ns.ItemLocked and ns.ItemLocked(e.bag, e.slot, e.id) then return ns.LockRefuse(e.link, "it isn't sent to the bank") end -- (28 Nov)
     B.SendStack(e.bag, e.slot, e.id, e.link)
   end
 end
@@ -622,6 +626,7 @@ function B.DrawSide(st, text)
   local side = st and st.side
   -- (25 Nov) the Boxes button hides them: they still work (sell, delete, bank), they're just not shown
   if side and DB() and DB().sideHidden then
+    if B.picking and B.PickCancel then B.PickCancel() end -- (28 Nov)
     sf:Hide()
     B.sideHeld = nil
     B.sideRightW, B.sideLeftW = 0, 0
@@ -701,6 +706,13 @@ function B.DrawSide(st, text)
       box.empty:ClearAllPoints()
       box.empty:SetPoint("TOPLEFT", sbody, "TOPLEFT", 1, -(iy + 1))
       box.empty:Hide()
+      local pb = B.PickBtnOf and B.PickBtnOf(def.key) -- (29 Nov: "Pick multiple" under the items)
+      if pb then
+        pb:ClearAllPoints()
+        pb:SetPoint("TOPLEFT", box, "TOPLEFT", 0, -(h + 4))
+        pb:Show()
+        h = h + 24
+      end
       local putOn = def.key == "bank" and B.BankOpen() and #list > 0
       if def.key == "bank" then
         putBtn:SetShown(putOn and true or false)
@@ -887,3 +899,281 @@ ev:SetScript("OnEvent", function(_, e)
     run = nil
   end
 end)
+
+
+---------------------------------------------------------------------------
+-- (28 Nov) Pick several items at once. He: "a button left of sell and left of auto sell where we click
+-- it we can select items to sell or auto sell multiple items ... after selecting multiple we click that
+-- button again and it puts everything to sell or auto sell, same thing with bag, also when in one mode we
+-- cant click another button unless clicked escape to cancel that mode or clicked again that button".
+-- A "Pick multiple" button under Always, Once and Send to bank (29 Nov; first a small tick). Click: picking starts (a cover on
+-- every item takes the clicks: click = pick / unpick, green border). Click it again: everything picked
+-- goes in that box, like dropping each one there. Escape, closing the bag, a fight, or hiding the boxes:
+-- cancelled, nothing changes. While one is on, the other two do nothing.
+---------------------------------------------------------------------------
+do
+  local KEYS = { "always", "once", "bank" }
+  local pick -- { key, sel = { [k] = { id, link, bag, slot, all } }, n }
+  local btns, covers = {}, {}
+  B.pickCovers = covers -- (by item button)
+  local keys = CreateFrame("Frame", "RucksackBagsPickKeys", UIParent)
+  keys:Hide()
+  local function boxName(key) return boxes[key] and boxes[key].def.name or key end
+  -- (29 Nov) he: "instead of checkmark place button ... named pick multiple": a button under each box
+  local function paintTitle(key)
+    local b = btns[key]
+    if not b then return end
+    if pick and pick.key == key then
+      b:SetText("Put " .. pick.n .. (pick.n == 1 and " item" or " items") .. " in")
+    else
+      b:SetText("Pick multiple")
+    end
+  end
+  local function paintBtns()
+    for key, b in pairs(btns) do
+      local on = pick and pick.key == key
+      local off = pick and not on
+      b.glow:SetShown(on and true or false)
+      b:SetAlpha(off and 0.4 or 1)
+      paintTitle(key)
+    end
+  end
+  function B.PickBtnOf(key) return btns[key] end
+  local function paintCover(c)
+    local k = c.k
+    local on = pick and k and pick.sel[k] and true or false
+    for _, t in ipairs(c.edges) do t:SetShown(on) end
+    c.fill:SetShown(on)
+  end
+  local function cellKey(e)
+    if not e.side and e.total and e.count and e.total > e.count then return "id:" .. e.id, true end -- (stacks merged into one icon)
+    return e.bag .. ":" .. e.slot, false
+  end
+  local function stop()
+    pick = nil
+    B.picking = nil
+    keys:EnableKeyboard(false)
+    keys:Hide()
+    for _, c in pairs(covers) do c:Hide() c.e = nil end
+    paintBtns()
+    if B.SideChecks then B.SideChecks() end
+    if f:IsShown() then pcall(B.Draw) end
+  end
+  function B.PickCancel(say)
+    if not pick then return end
+    local key = pick.key
+    stop()
+    if say then Print("picking for \"" .. boxName(key) .. "\" cancelled: nothing changed.") end
+  end
+  keys:SetScript("OnKeyDown", function(self, key)
+    if key == "ESCAPE" and pick then
+      pcall(self.SetPropagateKeyboardInput, self, false)
+      B.PickCancel(true)
+    else
+      pcall(self.SetPropagateKeyboardInput, self, true)
+    end
+  end)
+  -- the stacks one picked icon stands for (merged: every stack of it in your bags that's in no box)
+  local function slotsOf(it)
+    if not it.all then return { { it.bag, it.slot } } end
+    local t = {}
+    for bag in pairs(B.IS_BAG) do
+      for slot = 1, (ns.GetNumSlots and ns.GetNumSlots(bag) or C_Container.GetContainerNumSlots(bag) or 0) do
+        if ns.SlotInfo(bag, slot) == it.id and not B.BankSlot(bag, slot, it.id)
+          and not (ns.Del and ns.Del.SlotJunk and ns.Del.SlotJunk(bag, slot, it.id)) then
+          t[#t + 1] = { bag, slot }
+        end
+      end
+    end
+    if #t == 0 then t[1] = { it.bag, it.slot } end
+    return t
+  end
+  local function names(list)
+    local t = {}
+    for i, it in ipairs(list) do
+      if i > 6 then t[#t + 1] = "and " .. (#list - 6) .. " more" break end
+      t[#t + 1] = shown(it.id, it.link)
+    end
+    return table.concat(t, ", ")
+  end
+  local function apply(key, list)
+    local db = DB()
+    if not db then return end
+    local stacks = 0
+    for _, it in ipairs(list) do
+      for _, sl in ipairs(slotsOf(it)) do
+        local bag, slot = sl[1], sl[2]
+        if ns.SlotInfo(bag, slot) == it.id and not (ns.ItemLocked and ns.ItemLocked(bag, slot, it.id)) then
+          if key == "bank" then
+            if not B.BankSlot(bag, slot, it.id) then B.MarkBank(bag, slot, it.id) stacks = stacks + 1 end
+          else
+            if B.BankSlot(bag, slot, it.id) then B.UnmarkBank(bag, slot) end
+            if key == "once" and not ns.Del.SlotJunk(bag, slot, it.id) then ns.Del.JunkStack(bag, slot, it.id) stacks = stacks + 1 end
+          end
+        end
+      end
+      if key == "always" then
+        if db.assign then db.assign[it.id] = nil end
+        ns.Del.Add(it.id, it.link)
+      end
+    end
+    local what = names(list)
+    if key == "always" then
+      Print(what .. ": every one is sold at a vendor, or thrown away when your bags are nearly full (cheapest first).")
+    elseif key == "once" then
+      Print(what .. " (" .. stacks .. (stacks == 1 and " stack" or " stacks") .. "): sold at the next vendor, or thrown away when your bags are nearly full (cheapest first).")
+    else
+      Print(what .. " (" .. stacks .. (stacks == 1 and " stack" or " stacks") .. (B.BankOpen() and "): into your bank." or "): they go in your bank when you open it."))
+      if B.BankOpen() then B.BankDeposit(true) end
+    end
+    B.Changed()
+  end
+  local function finish()
+    local key = pick.key
+    local list = {}
+    for _, it in pairs(pick.sel) do list[#list + 1] = it end
+    stop()
+    if #list == 0 then Print("nothing picked: nothing changed.") return end
+    table.sort(list, function(a, b) return (ns.NameOf(a.id) or "") < (ns.NameOf(b.id) or "") end)
+    local used = {}
+    if key ~= "bank" then
+      for _, it in ipairs(list) do
+        local u = ns.UsedFor(it.id, it.link)
+        if #u > 0 then used[#used + 1] = shown(it.id, it.link) .. " (" .. u[1] .. ")" end
+      end
+    end
+    if #used > 0 then
+      local dlg = StaticPopup_Show("RUCKSACK_SIDE_SURE", "Put " .. #list .. (#list == 1 and " item" or " items") .. " in \"" .. boxName(key) ..
+        "\"?\n\nSome are used for something:\n- " .. table.concat(used, "\n- ", 1, math.min(#used, 8)) .. (#used > 8 and "\n- ..." or ""))
+      if dlg then dlg.data = { fn = function() apply(key, list) end } return end
+    end
+    apply(key, list)
+  end
+  function B.PickButton(key)
+    if pick then
+      if pick.key ~= key then
+        Print("finish picking first: click \"Put ... in\" under \"" .. boxName(pick.key) .. "\", or press Escape to cancel.")
+        return
+      end
+      return finish()
+    end
+    if InCombatLockdown() then Print("not in a fight.") return end
+    if CursorHasItem() then Print("put down what you're holding first.") return end
+    pick = { key = key, sel = {}, n = 0 }
+    B.picking = key
+    keys:Show()
+    keys:EnableKeyboard(true)
+    pcall(keys.SetPropagateKeyboardInput, keys, true)
+    paintBtns()
+    if B.SideChecks then B.SideChecks() end
+    Print("click items in your bag to pick them, then click the button again to put them in \"" .. boxName(key) .. "\". Escape cancels.")
+    pcall(B.Draw)
+  end
+  local function toggle(c)
+    local e = c.e
+    if not pick or not e or not e.id then return end
+    if B.Sets and B.Sets.Of(e.id) and B.SetRefuse then return B.SetRefuse(e.id, e.link) end
+    if ns.ItemLocked and ns.ItemLocked(e.bag, e.slot, e.id) then return ns.LockRefuse(e.link, "it can't go in a box") end
+    if pick.key ~= "bank" and ns.KeepItem(e.id, true) then
+      return Print(shown(e.id, e.link) .. " is always kept: it can't go in \"" .. boxName(pick.key) .. "\".")
+    end
+    local k, all = cellKey(e)
+    if pick.sel[k] then
+      pick.sel[k] = nil
+      pick.n = pick.n - 1
+    else
+      pick.sel[k] = { id = e.id, link = e.link, bag = e.bag, slot = e.slot, all = all }
+      pick.n = pick.n + 1
+    end
+    c.k = k
+    paintCover(c)
+    paintTitle(pick.key)
+  end
+  function B.PickCover(b, e)
+    local c = covers[b]
+    local on = pick and e and not e.empty and not e.ghost and e.id and e.bag and e.slot and B.IS_BAG[e.bag] and true or false
+    if not on then
+      if c then c:Hide() c.e = nil end
+      return
+    end
+    if InCombatLockdown() then return end
+    if not c then
+      c = CreateFrame("Button", nil, b)
+      c:SetAllPoints(b)
+      c:EnableMouse(true)
+      c:RegisterForClicks("AnyUp")
+      c:RegisterForDrag("LeftButton")
+      c.fill = c:CreateTexture(nil, "OVERLAY")
+      c.fill:SetAllPoints()
+      c.fill:SetColorTexture(0.3, 1, 0.3, 0.18)
+      c.edges = {}
+      for i = 1, 4 do
+        local t = c:CreateTexture(nil, "OVERLAY", nil, 7)
+        t:SetColorTexture(0.35, 1, 0.35, 0.95)
+        c.edges[i] = t
+      end
+      c.edges[1]:SetPoint("TOPLEFT") c.edges[1]:SetPoint("TOPRIGHT") c.edges[1]:SetHeight(2)
+      c.edges[2]:SetPoint("BOTTOMLEFT") c.edges[2]:SetPoint("BOTTOMRIGHT") c.edges[2]:SetHeight(2)
+      c.edges[3]:SetPoint("TOPLEFT") c.edges[3]:SetPoint("BOTTOMLEFT") c.edges[3]:SetWidth(2)
+      c.edges[4]:SetPoint("TOPRIGHT") c.edges[4]:SetPoint("BOTTOMRIGHT") c.edges[4]:SetWidth(2)
+      c:SetScript("OnClick", toggle)
+      c:SetScript("OnDragStart", function() end)
+      c:SetScript("OnReceiveDrag", function() end)
+      c:SetScript("OnEnter", function(self)
+        if not self.e then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        pcall(GameTooltip.SetBagItem, GameTooltip, self.e.bag, self.e.slot)
+        GameTooltip:AddLine((pick and self.k and pick.sel[self.k]) and "Click: unpick" or "Click: pick", 0.35, 1, 0.35)
+        GameTooltip:Show()
+      end)
+      c:SetScript("OnLeave", function() GameTooltip:Hide() end)
+      covers[b] = c
+    end
+    c.e = e
+    c.k = cellKey(e)
+    c:SetFrameLevel((b:GetFrameLevel() or 1) + 8)
+    paintCover(c)
+    c:Show()
+  end
+  for _, key in ipairs(KEYS) do
+    local box = boxes[key]
+    if box then
+      local b = CreateFrame("Button", "RucksackBagsPick_" .. key, box, "UIPanelButtonTemplate")
+      b:SetSize(W, 20)
+      b:SetText("Pick multiple")
+      b:SetFrameLevel((box:GetFrameLevel() or 1) + 3)
+      b:Hide()
+      b.glow = b:CreateTexture(nil, "OVERLAY")
+      b.glow:SetPoint("TOPLEFT", 2, -2)
+      b.glow:SetPoint("BOTTOMRIGHT", -2, 2)
+      b.glow:SetColorTexture(0.35, 1, 0.35, 0.18)
+      b.glow:Hide()
+      b:RegisterForClicks("LeftButtonUp")
+      b:SetScript("OnClick", function() B.PickButton(key) end)
+      b:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        if pick and pick.key == key then
+          GameTooltip:AddLine("Picked: " .. pick.n)
+          GameTooltip:AddLine("Click items in your bag to pick or unpick them. Click this button: they all go in \"" .. boxName(key) .. "\". Escape cancels, nothing changes.", 1, 1, 1, true)
+        elseif pick then
+          GameTooltip:AddLine("Pick multiple")
+          GameTooltip:AddLine("You're picking for another box: finish that first, or press Escape.", 1, 1, 1, true)
+        else
+          GameTooltip:AddLine("Pick multiple")
+          GameTooltip:AddLine("Put several items in \"" .. boxName(key) .. "\" at once:", 1, 1, 1, true)
+          GameTooltip:AddLine("1. Click this button.", 1, 1, 1, true)
+          GameTooltip:AddLine("2. Click items in your bag (a green border shows what you picked; click again to unpick).", 1, 1, 1, true)
+          GameTooltip:AddLine("3. Click this button again: they all go in.", 1, 1, 1, true)
+          GameTooltip:AddLine("Escape cancels. Locked items and equipment-set items can't be picked.", 0.7, 0.7, 0.7, true)
+        end
+        GameTooltip:Show()
+      end)
+      b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+      btns[key] = b
+    end
+  end
+  f:HookScript("OnHide", function() if pick then B.PickCancel(true) end end)
+  local ev = CreateFrame("Frame")
+  ev:RegisterEvent("PLAYER_REGEN_DISABLED")
+  ev:SetScript("OnEvent", function() if pick then B.PickCancel(true) end end)
+end

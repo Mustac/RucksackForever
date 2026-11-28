@@ -320,7 +320,7 @@ local function partStacks()
     if group then
       for slot = 1, (ns.GetNumSlots(bag) or 0) do
         local id, n, _, _, locked = ns.SlotInfo(bag, slot)
-        if id and not locked and not marked(bag, slot) then
+        if id and not locked and not marked(bag, slot) and not (ns.splitByHand and ns.splitByHand[id]) then
           local max = tonumber((select(8, ns.GetInfo(id)))) or 1
           if max > 1 and n < max then
             local g = group .. ":" .. id

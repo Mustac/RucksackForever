@@ -131,7 +131,8 @@ function Sell.Items()
       -- (15 Nov) a stack marked by hand (Sell N or Delete N) goes even when the item is set to Keep:
       -- the mark is newer and only for this stack (he kept Healing Potions and marked 3 of them)
       local byHand = marked or (ns.Del.SlotJunk and ns.Del.SlotJunk(bag, slot, id))
-      local toBank = id and ns.Bags and ns.Bags.BankSlot and ns.Bags.BankSlot(bag, slot, id) -- (15 Nov: on its way to the bank)
+      local toBank = id and ((ns.Bags and ns.Bags.BankSlot and ns.Bags.BankSlot(bag, slot, id)) -- (15 Nov: on its way to the bank)
+        or (ns.ItemLocked and ns.ItemLocked(bag, slot, id))) -- (28 Nov: a locked item is never sold)
       -- (19 Nov) "Always [ ] sell" unticked: only the stacks marked once are sold
       -- (19 Nov) "Once [ ] sell" unticked: the once-marked stacks stay, unless the vendor button asked for them
       local onceOff = byHand and DB.onceSell == false and not Sell.forced[bag .. ":" .. slot]

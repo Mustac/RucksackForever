@@ -1,3 +1,17 @@
+# Rucksack 1.9.18
+
+### New
+- **Lock an item:** middle-click an armour piece, weapon or tool in your bag to lock it (a small gold padlock shows), and again to unlock it. Each item is locked on its own. A locked item can only be equipped: it's never sold, deleted, disenchanted, mailed, traded or banked. Locked items sit first in their group, or all together in a Locked group (a tick on the Bags page).
+- **Pick multiple:** click "Pick multiple" under Always, Once or Send to bank, click items in your bag (a green border shows what you picked), then click the button again: they all go in that box. Escape cancels.
+- **Auto sort button is back** in the row under your bag: turn it off and nothing moves or re-sorts by itself.
+
+### Fixed
+- **Sell lists were shared by your characters:** something one character put on Always sell could be sold by another one that needed it. That's fixed: each character now has its own list. To start clean, everyone's Always sell / delete and Sell lists were emptied once (your Keep list stays).
+- Sell / delete once forgets a stack as soon as it's sold, deleted or moved.
+- A stack you split by hand (Shift-click) no longer joins back together when you put the part in your bag.
+
+Feedback, ideas, bugs: write to me on the website, [rucksackforever.duckdns.org](https://rucksackforever.duckdns.org/).
+
 # Rucksack 1.9.17
 
 ### Changed

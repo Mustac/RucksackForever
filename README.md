@@ -52,6 +52,12 @@ B, the bag buttons, vendors, mail and trades open Rucksack's bag. Items work as 
 
 **The windows beside the bag:** **Always sell / delete** (every one of an item; two ticks next to its name choose whether they're sold, deleted or both), **Sell / delete once** (just that stack) and **Send to bank** (those stacks go into your bank when you open it). Drop an item on a window to put it there; **Alt + left-click** sends a stack to the bank, **Alt + right-click** takes an item out of any window. The **Boxes** button in the header hides or shows them (hidden, they still work: things are sold, deleted and banked as before); right-click it to move them to the next corner of the bag.
 
+**Pick multiple:** click "Pick multiple" under Always, Once or Send to bank, click items in your bag (green border), then click the button again and they all go in that box. Escape cancels.
+
+**Auto sort button:** in the row under the bag. Off: nothing moves or re-sorts by itself; Tidy still sorts when clicked.
+
+**Lock an item:** middle-click an armour piece, weapon or tool in the bag to lock it (and again to unlock it); each item on its own. A locked item can only be equipped: never sold, deleted, disenchanted, mailed, traded or banked. Locked items sit first in their group, or together in a Locked group (a tick on the Bags page).
+
 **Each character its own:** Restock, Hidden and the Always sell / delete and Keep lists belong to the character you play (each started with the lists you had).
 
 **Quiver:** while you wear a quiver or ammo pouch, a fourth window shows it slot by slot with how many arrows you have.

@@ -194,6 +194,135 @@ function ns.SlotInfo(bag, slot)
   return id, count or 1, link, icon, locked
 end
 
+-- (28 Nov) he: "middle click item in bag to lock it and again middle click to unlock it, locking meaning the
+-- only thing you can do with it is to equip it ... total protection", then "lock covers only copy of that
+-- item, item is locked separately, we cant lock consumables, just armor, weapons tools". A lock is kept for
+-- that one item (the game's item GUID; on a client without it, the item's full link), per character, in
+-- RucksackCharDB.locks[key] = { id = itemID, t = when }.
+function ns.LockKey(bag, slot)
+  if not bag or not slot then return nil end
+  if ItemLocation and ItemLocation.CreateFromBagAndSlot and C_Item and C_Item.GetItemGUID then
+    local ok, loc = pcall(ItemLocation.CreateFromBagAndSlot, ItemLocation, bag, slot)
+    if ok and loc then
+      local okE, exists = pcall(C_Item.DoesItemExist, loc)
+      if okE and exists then
+        local okG, guid = pcall(C_Item.GetItemGUID, loc)
+        if okG and type(guid) == "string" and guid ~= "" then return guid end
+      end
+    end
+  end
+  local id, _, link = ns.SlotInfo(bag, slot)
+  return id and ("link:" .. (link or id)) or nil
+end
+-- armour, weapons and profession tools can be locked; consumables and the like can't
+function ns.Lockable(id)
+  if not id then return false end
+  local instant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+  local classID = instant and select(6, instant(id))
+  if classID == 2 or classID == 4 then return true end
+  return (ns.Del and ns.Del.IsTool and ns.Del.IsTool(id)) and true or false
+end
+function ns.ItemLocked(bag, slot, id)
+  local c = ns.char
+  local L = c and c.locks
+  if not L or not next(L) or not bag or not slot then return false end
+  local key = ns.LockKey(bag, slot)
+  local r = key and L[key]
+  if not r then return false end
+  if id == nil then id = ns.SlotInfo(bag, slot) end
+  return (not r.id or r.id == id) and true or false
+end
+function ns.LockOrder(bag, slot)
+  local c = ns.char
+  local key = c and c.locks and ns.LockKey(bag, slot)
+  local r = key and c.locks[key]
+  return r and r.t or nil
+end
+-- middle-click: lock or unlock that one item. Returns true when it's locked now.
+function ns.ToggleLock(bag, slot)
+  local c = ns.char
+  if not c then return end
+  local id = ns.SlotInfo(bag, slot)
+  if not id then return end
+  local key = ns.LockKey(bag, slot)
+  if not key then return end
+  c.locks = c.locks or {}
+  local name = select(3, ns.SlotInfo(bag, slot)) or ns.NameOf(id) or "That item"
+  if c.locks[key] then
+    c.locks[key] = nil
+    ns.Print(name .. " is unlocked.")
+    if ns.Changed then ns.Changed() end
+    return false
+  end
+  if not ns.Lockable(id) then
+    ns.Print("Only armour, weapons and tools can be locked.")
+    return nil
+  end
+  c.lockN = (c.lockN or 0) + 1
+  c.locks[key] = { id = id, t = c.lockN }
+  -- (a locked item comes off every list and mark: nothing sells, deletes or banks it now)
+  for _, which in ipairs({ "sellSlots", "junkSlots", "bankSlots" }) do
+    local m = c[which]
+    if m then m[bag .. ":" .. slot] = nil end
+  end
+  ns.Print(name .. " is locked: it can only be equipped. Middle-click it again to unlock it.")
+  if ns.Changed then ns.Changed() end
+  return true
+end
+-- the item on the cursor came from a locked item (in the bags, or worn: the game locks the slot it came from)
+function ns.CursorLocked(id)
+  local L = ns.char and ns.char.locks
+  if not id or not L or not next(L) then return false end
+  for bag = 0, ns.LAST_BAG or 4 do
+    for slot = 1, (ns.GetNumSlots(bag) or 0) do
+      local sid, _, _, _, locked = ns.SlotInfo(bag, slot)
+      if sid == id and locked and ns.ItemLocked(bag, slot, id) then return true end
+    end
+  end
+  if ItemLocation and ItemLocation.CreateFromEquipmentSlot and C_Item and C_Item.GetItemGUID and IsInventoryItemLocked then
+    for inv = 1, 19 do
+      if IsInventoryItemLocked(inv) and GetInventoryItemID("player", inv) == id then
+        local ok, loc = pcall(ItemLocation.CreateFromEquipmentSlot, ItemLocation, inv)
+        local okG, guid = false, nil
+        if ok and loc then okG, guid = pcall(C_Item.GetItemGUID, loc) end
+        if okG and guid and L[guid] then return true end
+      end
+    end
+  end
+  return false
+end
+-- (28 Nov) he: "shift click item split it and place item in new slot get combined again". Rucksack's bag
+-- used to drop what you held by letting go of it (ClearCursor), and a split part then went back onto the
+-- stack it came from. The split is noted here (the game's own split, hooked; Rucksack's own moves set
+-- ns.selfSplit), so the bag can put that part into a free slot instead.
+do
+  local function noteSplit(bag, slot, n)
+    if ns.selfSplit then return end
+    local id = ns.SlotInfo(bag, slot)
+    ns.splitHeld = { bag = bag, slot = slot, id = id, n = n, t = GetTime() }
+    if id then ns.splitByHand = ns.splitByHand or {} ns.splitByHand[id] = true end -- (this session: nothing joins it back)
+  end
+  if C_Container and C_Container.SplitContainerItem then pcall(hooksecurefunc, C_Container, "SplitContainerItem", noteSplit) end
+  if rawget(_G, "SplitContainerItem") then pcall(hooksecurefunc, "SplitContainerItem", noteSplit) end
+  local f = CreateFrame("Frame")
+  pcall(f.RegisterEvent, f, "CURSOR_CHANGED")
+  f:SetScript("OnEvent", function()
+    if ns.splitHeld and not (GetCursorInfo and GetCursorInfo() == "item") then ns.splitHeld = nil end
+  end)
+end
+-- the cursor holds a part split off a stack (not a whole stack): where it came from
+function ns.HeldSplit(id)
+  local s = ns.splitHeld
+  if not s or s.id ~= id or GetTime() - s.t > 600 then return nil end
+  local sid = ns.SlotInfo(s.bag, s.slot)
+  if sid ~= id then return nil end -- (the rest of the stack has to still be there)
+  return s
+end
+-- why something is refused, in one chat line
+function ns.LockRefuse(link, what)
+  ns.Print((link or "That item") .. " is locked: " .. (what or "it can only be equipped") .. ". Middle-click it in your bag to unlock it.")
+end
+
 function ns.ItemName(link) return link and link:match("%[(.-)%]") or nil end
 function ns.QualityOf(id, link)
   local _, _, q = ns.GetInfo(link or id)

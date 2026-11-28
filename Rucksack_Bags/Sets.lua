@@ -102,6 +102,21 @@ local covers = setmetatable({}, { __mode = "k" })
 local function vendorOpen() return MerchantFrame and MerchantFrame.IsShown and MerchantFrame:IsShown() and true or false end
 local function targeting() return SpellIsTargeting and SpellIsTargeting() and true or false end
 local function guarding() return vendorOpen() or targeting() end
+-- (28 Nov) locked items (Core.lua ns.ToggleLock): covered at a vendor, mailbox, trade, auction house, bank
+-- or guild bank, and while a spell waits for an item; every click on them is refused there
+local function shownF(n) local fr = _G[n] return fr and fr.IsShown and fr:IsShown() and true or false end
+local function lockGuard()
+  return vendorOpen() or targeting() or shownF("MailFrame") or shownF("TradeFrame") or shownF("AuctionHouseFrame")
+    or shownF("AuctionFrame") or shownF("BankFrame") or shownF("GuildBankFrame") or (ns.Bags and ns.Bags.bankOpen) and true or false
+end
+local function lockWhere()
+  if targeting() then return "it isn't used for that spell (right-click to stop the spell)" end
+  if vendorOpen() then return "it isn't sold" end
+  if shownF("MailFrame") then return "it can't be mailed" end
+  if shownF("TradeFrame") then return "it can't be traded" end
+  if shownF("AuctionHouseFrame") or shownF("AuctionFrame") then return "it can't be auctioned" end
+  return "it stays in your bags"
+end
 local function name(e) return (e and (e.link or ns.NameOf(e.id))) or "That item" end
 local function coverTip(self)
   local e = self.e
@@ -111,8 +126,13 @@ local function coverTip(self)
   elseif e and e.link then
     pcall(GameTooltip.SetHyperlink, GameTooltip, e.link)
   end
-  local r = e and S.Of(e.id)
   GameTooltip:AddLine(" ")
+  if self.kind == "lock" then
+    GameTooltip:AddLine("|cffffd100Locked|r: it can only be equipped. Middle-click it to unlock it.", 1, 1, 1, true)
+    GameTooltip:Show()
+    return
+  end
+  local r = e and S.Of(e.id)
   GameTooltip:AddLine("|cffff6060In your set|r \"" .. (r and r.name or "?") .. "\": it can't be sold, deleted or disenchanted.", 1, 1, 1, true)
   if vendorOpen() then GameTooltip:AddLine("Drag it onto your character to wear it.", 0.75, 0.75, 0.75, true) end
   GameTooltip:Show()
@@ -124,7 +144,7 @@ local function pickup(self)
   local fn = C and C.PickupContainerItem or PickupContainerItem
   if fn then pcall(fn, e.bag, e.slot) end
 end
-function S.Cover(b, e, on)
+function S.Cover(b, e, on, kind)
   if InCombatLockdown() then return end
   local c = covers[b]
   if not on then
@@ -138,6 +158,14 @@ function S.Cover(b, e, on)
     c:RegisterForClicks("AnyUp")
     c:RegisterForDrag("LeftButton")
     c:SetScript("OnClick", function(self, button)
+      if self.kind == "lock" then
+        if button == "MiddleButton" and self.e and self.e.bag and not InCombatLockdown() then
+          ns.ToggleLock(self.e.bag, self.e.slot) -- (unlocking works here too)
+        else
+          ns.LockRefuse(name(self.e), lockWhere())
+        end
+        return
+      end
       if targeting() then
         ns.Print(name(self.e) .. " is in one of your equipment sets: it isn't used for that. Right-click to stop the spell.")
       elseif button == "LeftButton" then
@@ -146,30 +174,34 @@ function S.Cover(b, e, on)
         ns.Print(name(self.e) .. " is in one of your equipment sets: it isn't sold. Take it out of the set first.")
       end
     end)
-    c:SetScript("OnDragStart", function(self) if not targeting() then pickup(self) end end)
+    c:SetScript("OnDragStart", function(self) if self.kind ~= "lock" and not targeting() then pickup(self) end end)
     c:SetScript("OnReceiveDrag", function() ClearCursor() end)
     c:SetScript("OnEnter", coverTip)
     c:SetScript("OnLeave", function() GameTooltip:Hide() end)
     covers[b] = c
   end
   c.e = e
+  c.kind = kind or "set"
+  c:RegisterForClicks("AnyUp")
   c:SetFrameLevel((b:GetFrameLevel() or 1) + 6)
   c.wanted = true
-  c:SetShown(guarding())
+  c:SetShown(c.kind == "lock" and lockGuard() or (c.kind ~= "lock" and guarding()))
 end
 -- the vendor opened or closed, a spell started or stopped waiting for an item: covers on or off
 function S.Guard()
   if InCombatLockdown() then return end
-  local on = guarding()
-  for _, c in pairs(covers) do if c.e then c:SetShown(on) end end
+  local on, lockOn = guarding(), lockGuard()
+  for _, c in pairs(covers) do if c.e then c:SetShown(c.kind == "lock" and lockOn or (c.kind ~= "lock" and on)) end end
 end
 function S.LockButton() end -- (the padlock is gone)
 
 do
   local gev = CreateFrame("Frame")
-  for _, e in ipairs({ "MERCHANT_SHOW", "MERCHANT_CLOSED", "CURRENT_SPELL_CAST_CHANGED", "CURSOR_CHANGED", "SPELLCAST_STOP" }) do pcall(gev.RegisterEvent, gev, e) end
+  for _, e in ipairs({ "MERCHANT_SHOW", "MERCHANT_CLOSED", "CURRENT_SPELL_CAST_CHANGED", "CURSOR_CHANGED", "SPELLCAST_STOP",
+    "MAIL_SHOW", "MAIL_CLOSED", "TRADE_SHOW", "TRADE_CLOSED", "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED",
+    "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "GUILDBANKFRAME_OPENED", "GUILDBANKFRAME_CLOSED" }) do pcall(gev.RegisterEvent, gev, e) end
   gev:SetScript("OnEvent", function(_, event)
-    if event == "MERCHANT_SHOW" then C_Timer.After(0, S.Guard) else S.Guard() end
+    if event:find("SHOW") or event:find("OPENED") then C_Timer.After(0, S.Guard) C_Timer.After(0.3, S.Guard) else S.Guard() end
   end)
 end
 

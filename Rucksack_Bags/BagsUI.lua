@@ -144,9 +144,12 @@ do
 end
 
 -- item tooltips: where else you have it
-p:Add(Check(p, 0, y, "Item tooltips: where else you have it  |cff999999(your bank, your other characters)|r",
+p:Add(Check(p, 0, y, "Item tooltips: where else you have it",
   "Adds a line to item tooltips, like: Also: Bank 12 · Zyxon 5 · Zyxon bank 20. Rucksack remembers your characters' bags when you play them, and a bank each time you open it.",
   function() return D().tipWhere ~= false end, function(v) D().tipWhere = v and true or false end))
+-- (28 Nov) middle-click locks an item; his "set the checkmark in settings saying put locked items in locked category"
+p:Add(Check(p, 470, y, "Locked items in a Locked group", "Middle-click an armour piece, weapon or tool in the bag to lock it (and again to unlock it). A locked item can only be equipped: it's never sold, deleted, disenchanted, mailed, traded or put in the bank, and clicks on it do nothing while a vendor, mailbox, trade, auction house or bank is open.\n\nTicked: all locked items sit in their own Locked group. Unticked: they stay in their own group, always first.",
+  function() return D().lockGroup and true or false end, function(v) D().lockGroup = v and true or nil B.Draw() end, "GameFontHighlightSmall"))
 y = y - 30
 
 -- which groups show (the others' items go to Everything else)

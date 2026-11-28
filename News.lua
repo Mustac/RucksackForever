@@ -148,15 +148,19 @@ end)
 -- short what we did and new feature that is on now", then "popup in wow". Shown once per account per
 -- WHATSNEW (RucksackDB.whatsNew), 14 s after login, not in a fight, after the bag-addon message above
 -- when that one shows too. A new install never sees it. For the next release: change WHATSNEW and TEXT.
-local WHATSNEW = "1.9.17"
-local SEEN = "1.9.17" -- (what's stored as seen; raised when the text changes, so it shows once more)
+local WHATSNEW = "1.9.18"
+local SEEN = "1.9.18" -- (what's stored as seen; raised when the text changes, so it shows once more)
 local G, W = "|cffffd100", "|r"
 local TEXT = table.concat({
   G .. "New:" .. W,
-  "- " .. G .. "Hide the boxes" .. W .. " beside your bag: click the " .. G .. "Boxes" .. W .. " button in the bag's header to hide or show them, right-click it to move them to the next corner. Hidden, they still work: Rucksack sells, deletes and banks the same, you just don't see them. To turn that off, use the ticks and Settings.",
-  "- " .. G .. "Each character its own:" .. W .. " Restock, Hidden and the Always sell / delete list belong to the character you play. Each one started with the lists you had.",
+  "- " .. G .. "Lock an item:" .. W .. " middle-click an armour piece, weapon or tool in your bag to lock it (a small gold padlock shows), and again to unlock it. Each item is locked on its own. A locked item can only be equipped: it's never sold, deleted, disenchanted, mailed, traded or banked. Locked items sit first in their group, or all together in a Locked group (a tick on the Bags page).",
+  "- " .. G .. "Pick multiple:" .. W .. " click \"Pick multiple\" under Always, Once or Send to bank, click items in your bag (a green border shows what you picked), then click the button again: they all go in that box. Escape cancels.",
+  "- " .. G .. "Auto sort button is back" .. W .. " in the row under your bag: turn it off and nothing moves or re-sorts by itself.",
   "",
-  "Thanks to everyone who sent feedback, and to " .. G .. "Cindy" .. W .. " for this one! Please keep your suggestions and criticism coming: " .. G .. "Report a bug" .. W .. " and " .. G .. "Share an idea" .. W .. " in Rucksack, or rucksackforever.duckdns.org.",
+  G .. "Fixed:" .. W,
+  "- " .. G .. "Sell lists were shared by your characters:" .. W .. " something one character put on Always sell could be sold by another one that needed it. That's fixed: each character now has its own list. To start clean, everyone's Always sell / delete and Sell lists were emptied once (your Keep list stays).",
+  "- Sell / delete once forgets a stack as soon as it's sold, deleted or moved.",
+  "- A stack you split by hand (Shift-click) no longer joins back together when you put the part in your bag.",
 }, "\n")
 
 local wbox
@@ -190,6 +194,34 @@ local function buildWhatsNew()
   wbox.text:SetWidth(350)
   wbox.text:SetJustifyH("LEFT")
   wbox.text:SetSpacing(2)
+  -- (28 Nov) he: "for any feedback and feature suggestion write to me on website and give address they can
+  -- copy in input field and copy button". The game can't put text on the clipboard: Copy selects it, Ctrl+C copies.
+  local url = ns.SITE or "https://rucksackforever.duckdns.org/"
+  wbox.fbLabel = wbox:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+  wbox.fbLabel:SetPoint("TOPLEFT", wbox.text, "BOTTOMLEFT", 0, -14)
+  wbox.fbLabel:SetText("Feedback, ideas, bugs: write to me on the website")
+  wbox.url = CreateFrame("EditBox", "RucksackWhatsNewURL", wbox, "InputBoxTemplate")
+  wbox.url:SetSize(250, 20)
+  wbox.url:SetPoint("TOPLEFT", wbox.fbLabel, "BOTTOMLEFT", 6, -6)
+  wbox.url:SetAutoFocus(false)
+  wbox.url:SetText(url)
+  wbox.url:SetCursorPosition(0)
+  wbox.url:SetScript("OnTextChanged", function(self, user) if user then self:SetText(url) self:HighlightText() end end)
+  wbox.url:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
+  wbox.url:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+  wbox.url:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+  wbox.copy = CreateFrame("Button", nil, wbox, "UIPanelButtonTemplate")
+  wbox.copy:SetSize(70, 22)
+  wbox.copy:SetPoint("LEFT", wbox.url, "RIGHT", 6, 0)
+  wbox.copy:SetText("Copy")
+  wbox.copyHint = wbox:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+  wbox.copyHint:SetPoint("TOPLEFT", wbox.url, "BOTTOMLEFT", -6, -4)
+  wbox.copyHint:SetText("")
+  wbox.copy:SetScript("OnClick", function()
+    wbox.url:SetFocus()
+    wbox.url:HighlightText()
+    wbox.copyHint:SetText("Selected: press Ctrl+C to copy it, then paste it in your browser.")
+  end)
   wbox.ok = CreateFrame("Button", nil, wbox, "UIPanelButtonTemplate")
   wbox.ok:SetSize(100, 24)
   wbox.ok:SetPoint("BOTTOMRIGHT", -22, 20)
@@ -202,7 +234,8 @@ local function showWhatsNew()
   if not wbox then buildWhatsNew() end
   RucksackDB.whatsNew = SEEN
   wbox.text:SetText(TEXT)
-  wbox:SetHeight(math.max(170, 112 + (wbox.text:GetStringHeight() or 200)))
+  if wbox.copyHint then wbox.copyHint:SetText("") end
+  wbox:SetHeight(math.max(170, 112 + 70 + (wbox.text:GetStringHeight() or 200)))
   wbox:Show()
 end
 ns.ShowWhatsNew = showWhatsNew -- (for the test scripts)

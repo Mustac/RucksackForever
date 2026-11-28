@@ -97,6 +97,7 @@ B.BankIDs = bankIDs
 B.CATS = {
   { key = "new", name = "New", color = { 1, 0.82, 0 } },
   { key = "sets", name = "Armour sets", color = { 0.92, 0.72, 0.38 } }, -- (19 Nov: items in your equipment sets, Sets.lua)
+  { key = "locked", name = "Locked", color = { 1, 0.82, 0.2 } }, -- (28 Nov: middle-clicked items, when "Put locked items in a Locked group" is ticked)
   -- (19 Nov: what Haul's "Sort loot" says is worth more at the auction house, Rucksack_Haul/HaulBag.lua)
   { key = "weapon", name = "Weapons", color = { 0.88, 0.42, 0.35 } },
   { key = "armor", name = "Armour", color = { 0.42, 0.61, 0.88 } },
@@ -158,7 +159,7 @@ rebuild()
 B.CAT = CAT
 local held -- the item on your cursor (groups get a slot to drop it on)
 -- groups you can put an item in by hand (not Empty, not New)
-local function placeable(key) return CAT[key] and key ~= "new" and key ~= "haulah" and key ~= "sets" and not key:find("^empty") and true or false end -- (19 Nov: Haul and Armour sets fill themselves)
+local function placeable(key) return CAT[key] and key ~= "new" and key ~= "haulah" and key ~= "sets" and key ~= "locked" and not key:find("^empty") and true or false end -- (19 Nov: Haul and Armour sets fill themselves)
 B.Placeable = placeable
 -- where a new group goes in a list of keys: above the Empty groups and Junk that close the list
 function B.TailStart(keys)
@@ -183,9 +184,9 @@ function B.Ordered()
   for _, c in ipairs(ALL) do
     if not seen[c.key] then
       local at = (c.key == "junk" or c.key:find("^empty")) and (#keys + 1) or B.TailStart(keys)
-      if c.key == "sets" or c.key == "haulah" then -- (19 Nov: Armour sets at the top, after New; Haul - Auction house after them)
+      if c.key == "sets" or c.key == "haulah" or c.key == "locked" then -- (19 Nov: Armour sets at the top, after New; Haul - Auction house after them; 28 Nov: Locked after Armour sets)
         at = 1
-        for i, k in ipairs(keys) do if k == "new" or (c.key == "haulah" and k == "sets") then at = i + 1 end end
+        for i, k in ipairs(keys) do if k == "new" or ((c.key == "haulah" or c.key == "locked") and k == "sets") then at = i + 1 end end
       end
       if c.spec then -- (1.9.1: a special bag's empty group goes right after "Empty · special bag")
         for i = #keys, 1, -1 do if keys[i] == "emptyS" or keys[i]:find("^emptyS_") then at = i + 1 break end end
@@ -983,7 +984,13 @@ local function getButton(bag, slot)
   decorate(b)
   b:HookScript("OnEnter", extraTip)
   -- (15 Nov) Alt + left-click: this stack goes to the bank; Alt + right-click: it stays (Side.lua)
+  pcall(b.RegisterForClicks, b, "LeftButtonUp", "RightButtonUp", "MiddleButtonUp")
   b:HookScript("OnClick", function(self, button)
+    if button == "MiddleButton" then -- (28 Nov) middle-click locks / unlocks this one item
+      local e = info[self]
+      if e and e.id and e.bag and e.slot and B.LockHere and B.LockHere(e) and ns.ToggleLock then ns.ToggleLock(e.bag, e.slot) end
+      return
+    end
     if B.AltClick and IsAltKeyDown and IsAltKeyDown() then B.AltClick(info[self], button)
     elseif B.DroppedOn then B.DroppedOn(info[self]) end -- (an item from a box put on an empty slot)
   end)
@@ -994,6 +1001,10 @@ local function getButton(bag, slot)
   end)
   buttons[bag][slot] = b
   return b
+end
+-- (28 Nov) middle-click locks only your own items in your bags (not another character's, not the bank view)
+function B.LockHere(e)
+  return e and not e.empty and e.bag and e.bag >= 0 and e.bag <= (ns.LAST_BAG or 4) and ns.SlotInfo(e.bag, e.slot) == e.id and true or false
 end
 local function hideExtras(b)
   for _, k in ipairs({ "NewItemTexture", "BattlepayItemTexture", "JunkIcon", "UpgradeIcon", "ItemContextOverlay" }) do
@@ -1175,6 +1186,8 @@ function B.NameKey(id, link)
 end
 -- (B.sortRank: the ranks for the list being sorted, or nil. B fields: Lua's 200-local limit)
 local function sortItems(a, b)
+  if (a.locked or false) ~= (b.locked or false) then return a.locked or false end -- (28 Nov: locked ones first)
+  if a.locked and b.locked and a.lockOrd ~= b.lockOrd then return (a.lockOrd or 0) < (b.lockOrd or 0) end
   if a.setOrd and b.setOrd and a.setOrd ~= b.setOrd then return a.setOrd < b.setOrd end -- (19 Nov: first set first)
   local curRank = B.sortRank
   if curRank then
@@ -1240,6 +1253,12 @@ local function buildCells(v, text)
     end
     if not catShown(e.cat) then e.cat = "other" end
     if e.cat == "sets" then e.setOrd = B.Sets.Order(e.id) end
+    -- (28 Nov) locked items: first in their group, in the order you locked them (or all in "Locked")
+    if live and liveBags() and e.id and e.bag and ns.ItemLocked and ns.ItemLocked(e.bag, e.slot, e.id) then
+      e.locked = true
+      e.lockOrd = ns.LockOrder(e.bag, e.slot) or 0
+      if DB.lockGroup and catShown("locked") then e.cat = "locked" end
+    end
     if e.cat == "junk" then
       e.first = e.id == firstOut
     elseif live then
@@ -1305,8 +1324,8 @@ local function buildCells(v, text)
     local group = e.side and ("side:" .. e.side) or e.cat
     local list
     if e.side then list = side[e.side] else byCat[e.cat] = byCat[e.cat] or {} list = byCat[e.cat] end
-    local key = group .. ":" .. e.id
-    local together = (merge and e.inSpecial ~= "slots") or e.inSpecial == "one"
+    local key = group .. ":" .. e.id .. (e.locked and (":L" .. e.bag .. ":" .. e.slot) or "")
+    local together = ((merge and e.inSpecial ~= "slots") or e.inSpecial == "one") and not e.locked
     if together and seen[key] and e.side ~= "quiver" then
       seen[key].total = seen[key].total + e.count
       if e.bag then seen[key].inBags[e.bag] = true end
@@ -1525,10 +1544,33 @@ function B.PlaceIn(key, id, link)
   end
   B.Changed()
 end
+-- (28 Nov) a part you split off a stack is put down in a free slot of your ordinary bags (not dropped back
+-- onto the stack it came from). Returns that slot, or nothing when the cursor was simply let go of.
+function B.LetGo(id)
+  local sp = id and ns.HeldSplit and ns.HeldSplit(id)
+  if sp and not InCombatLockdown() then
+    for bag = 0, ns.NUM_BAGS or 4 do
+      if not (B.SpecialOf and B.SpecialOf(bag)) then
+        for slot = 1, (ns.GetNumSlots(bag) or 0) do
+          if not ns.SlotInfo(bag, slot) then
+            ns.PickupBagItem(bag, slot)
+            if not (GetCursorInfo and GetCursorInfo() == "item") then
+              ns.splitHeld = nil
+              return bag, slot
+            end
+          end
+        end
+      end
+    end
+    Print("No free slot for the split part: it went back onto its stack.")
+  end
+  ClearCursor()
+end
 local function placeHeld(key)
   local id, link = ns.CursorItem()
   if not id then return end
   if B.Sets and B.Sets.Of(id) then ClearCursor() return B.SetRefuse(id, link) end
+  if (key == "junk" or key == "sell") and ns.CursorLocked and ns.CursorLocked(id) then ClearCursor() return ns.LockRefuse(link, "it isn't sold or deleted") end -- (28 Nov)
   -- (the padlock is for arranging groups: taking something off Sell or Junk still works with it on)
   local heldWas = kindOfHeld(id)
   -- (15 Nov) a stack on its way to the bank: dropping it anywhere in the bag takes it back
@@ -1537,7 +1579,8 @@ local function placeHeld(key)
   -- (the slot it came from, noted before the cursor lets go of it)
   local from = hasClean() and ns.Del.HeldSlot and { ns.Del.HeldSlot(id) } or nil
   if from and not from[1] then from = nil end
-  ClearCursor()
+  local nb, ns2 = B.LetGo(id) -- (28 Nov: a split part lands in a free slot)
+  if nb then from, bankFrom, wasBank = { nb, ns2 }, nil, nil end
   local wasHidden = DB.hidden and DB.hidden[id]
   if wasHidden then
     DB.hidden[id] = nil
@@ -2358,7 +2401,11 @@ local function show(e, x, y, text, withDot)
   b:Show()
   local d = deco[b]
   -- (19 Nov) a locked set item: a see-through red cover that takes the mouse (Sets.lua)
-  if B.Sets then B.Sets.Cover(b, e, not e.empty and e.id and B.Sets.Of(e.id) and true or false) end
+  if B.Sets then
+    local inSet = not e.empty and e.id and B.Sets.Of(e.id) and true or false
+    B.Sets.Cover(b, e, inSet or (e.locked and true or false), e.locked and "lock" or "set") -- (28 Nov: locked items too)
+  end
+  if B.PickCover then B.PickCover(b, e) end -- (28 Nov: picking items for a box)
   -- (the game's own button code differs between clients: if a step fails, say so once and carry on)
   local ok, err = pcall(paint, b, e.empty and { bag = e.bag, slot = e.slot } or e, e.total)
   if not ok and not B.paintError then
@@ -2397,6 +2444,15 @@ local function show(e, x, y, text, withDot)
   local c = withDot and CAT[e.cat]
   if c and not e.empty then d.dot:SetColorTexture(c.color[1], c.color[2], c.color[3], 1) d.dot:Show() else d.dot:Hide() end
   if B.VendorMark then pcall(B.VendorMark, b, d, e) end -- (19 Nov) a vendor pays more: a coin top left
+  -- (28 Nov) a locked item: a small gold padlock, bottom left of the icon
+  if not d.lockIcon then
+    d.lockIcon = b:CreateTexture(nil, "OVERLAY", nil, 6)
+    d.lockIcon:SetTexture("Interface\\AddOns\\Rucksack_Bags\\Icons\\locked.tga")
+    d.lockIcon:SetVertexColor(1, 0.82, 0.25)
+    d.lockIcon:SetSize(14, 14)
+    d.lockIcon:SetPoint("BOTTOMLEFT", 1, 1)
+  end
+  d.lockIcon:SetShown(e.locked and true or false)
   d.dim:SetShown(not matches(e, text))
   -- (1.9.1) in a special bag: its colour
   local sp = e.bag and B.SpecialOf and B.SpecialOf(e.bag)
@@ -2879,7 +2935,7 @@ end
 local function hideHeld()
   local id, link = ns.CursorItem()
   if not id then return end
-  ClearCursor()
+  B.LetGo(id)
   if B.Sets and B.Sets.Of(id) then return B.SetRefuse(id, link) end
   hideIt(id, link)
 end
@@ -3614,6 +3670,7 @@ function B.ReagentStep()
         local it = C_Container.GetContainerItemInfo(bag, slot)
         if it and it.itemID and not it.isLocked and B.IsReagent(it.itemID)
           and not (ns.HaulSlot and ns.HaulSlot(bag, slot)) -- (19 Nov: a Haul stack stays where it is)
+          and not (ns.splitByHand and ns.splitByHand[it.itemID]) -- (28 Nov: you split it yourself: left alone)
           and not (B.SpecialRoomFor and B.SpecialRoomFor(it.itemID)) then -- (1.9.1: special bags first)
           local to = partial[it.itemID] or empty
           if to then
@@ -3809,6 +3866,7 @@ function B.SpecialStep()
         local it = C_Container.GetContainerItemInfo(bag, slot)
         local id = it and it.itemID
         if id and not it.isLocked and not B.specialNo[id]
+          and not (ns.splitByHand and ns.splitByHand[id]) -- (28 Nov: you split it yourself: left alone)
           and not (B.BankSlot and B.BankSlot(bag, slot, id))
           and not (ns.HaulSlot and ns.HaulSlot(bag, slot)) -- (19 Nov: a Haul stack stays where it is)
           and not (ns.Del and ns.Del.SlotJunk and ns.Del.SlotJunk(bag, slot, id)) then
@@ -4500,7 +4558,7 @@ end)()
     for _, bag in ipairs(BAGS) do
       for _, b in pairs(buttons[bag] or {}) do
         if leftOnly then pcall(b.RegisterForClicks, b, "LeftButtonUp")
-        else pcall(b.RegisterForClicks, b, "LeftButtonUp", "RightButtonUp") end
+        else pcall(b.RegisterForClicks, b, "LeftButtonUp", "RightButtonUp", "MiddleButtonUp") end
       end
     end
   end
@@ -4584,6 +4642,7 @@ end)()
     local sid, n, link = ns.SlotInfo(e.bag, e.slot)
     if sid ~= e.id then return false end
     if B.BankSlot and B.BankSlot(e.bag, e.slot) then return false end
+    if e.locked or (ns.ItemLocked and ns.ItemLocked(e.bag, e.slot, e.id)) then return false end -- (28 Nov: locked, never sold)
     local yes, r = ns.VendorBetter(e.id, link or e.link, n)
     return yes, r
   end
@@ -4736,7 +4795,7 @@ end)()
   end, function() if B.ItemBar and B.ItemBar.Open then B.ItemBar.Open() end end, "RucksackBagsTrackButton")
   -- (19 Nov, 21:31) he: "put add track bar right from haul and put boxes on top": Haul, Track, Restock,
   -- Hidden; the Boxes button goes into the header, left of Your characters
-  local list = { haul, track, B.restockBtn, hiddenBtn }
+  local list = { haul, track, B.restockBtn, hiddenBtn, B.autoBtn } -- (28 Nov: Auto sort is back, he wants it)
   B.sideBtn:SetParent(f)
   B.sideBtn:SetScale(S)
   B.sideBtn:ClearAllPoints()
@@ -4749,8 +4808,6 @@ end)()
     b:SetPoint("LEFT", tools, "LEFT", ((i - 1) * 25) / S, 0)
   end
   B.haulBtn = haul
-  B.autoBtn:Hide()
-  B.autoBtn:SetParent(tools)
   function B.PaintTools()
     local H = ns.Haul
     lightUp(haul, H and H.Running and H.Running() and not (H.cur and H.cur.paused) or false)
@@ -4761,7 +4818,7 @@ end)()
     pcall(B.PaintTools)
     return r
   end
-  table.insert(ns.onLogin, function() if B.db then B.db.autoSort = nil end pcall(B.PaintTools) end)
+  table.insert(ns.onLogin, function() pcall(B.PaintTools) end) -- (28 Nov: Auto sort keeps your choice)
 end)()
 
 -- (19 Nov) a set item dropped somewhere it can't go: it goes back, and chat says why

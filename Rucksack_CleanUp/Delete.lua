@@ -242,6 +242,7 @@ Del.ExtraShard = extraShard
 local function onList(id, bag, slot)
   if extraShard(id, bag) then return true end -- (18 Nov: a soul shard your full soul bag has no room for)
   if ns.KeepItem(id) then return false end -- (Darkmoon turn-in items, scrolls... stay)
+  if bag and ns.ItemLocked and ns.ItemLocked(bag, slot, id) then return false end -- (28 Nov: locked: only to be equipped)
   if bag and ns.Bags and ns.Bags.BankSlot and ns.Bags.BankSlot(bag, slot, id) then return false end -- (15 Nov: on its way to the bank)
   if bag and ns.AutoOpen and ns.AutoOpen.WillOpen and ns.AutoOpen.WillOpen(bag, slot) then return false end -- (16 Nov: a clam to open first)
   if DB.sell[id] then return false end -- (1.8.2 Sell: sold at a vendor, never thrown away)
@@ -643,7 +644,13 @@ local function sweepSlotMarks()
 end
 local sweeper = CreateFrame("Frame")
 pcall(sweeper.RegisterEvent, sweeper, "BAG_UPDATE_DELAYED")
-sweeper:SetScript("OnEvent", function() pcall(sweepSlotMarks) end)
+-- (28 Nov) also when you log in and when you leave a vendor: a once mark never outlives its stack
+pcall(sweeper.RegisterEvent, sweeper, "PLAYER_ENTERING_WORLD")
+pcall(sweeper.RegisterEvent, sweeper, "MERCHANT_CLOSED")
+sweeper:SetScript("OnEvent", function(_, event)
+  if event == "PLAYER_ENTERING_WORLD" then C_Timer.After(3, function() pcall(sweepSlotMarks) end) else pcall(sweepSlotMarks) end
+end)
+Del.SweepMarks = function() pcall(sweepSlotMarks) end
 -- the stack on your cursor: which slot it came from (the game locks that slot while you hold it)
 function Del.HeldSlot(id)
   for bag = 0, ns.LAST_BAG do
@@ -1171,6 +1178,12 @@ hooksecurefunc("StaticPopup_Show", function(which)
   if not id then return end
   -- (19 Nov) an item in one of your equipment sets is never deleted (he: "I should not be able to delete
   -- or disenchant or sell that item unless that item is outside Equipment manager set"): back it goes
+  if ns.CursorLocked and ns.CursorLocked(id) then -- (28 Nov: a locked item is never deleted)
+    StaticPopup_Hide(which)
+    ClearCursor()
+    ns.LockRefuse(link or ns.NameOf(id), "it isn't deleted")
+    return
+  end
   local Sets = ns.Bags and ns.Bags.Sets
   local inSet = Sets and Sets.Of and Sets.Of(id)
   if inSet then
@@ -1354,6 +1367,16 @@ table.insert(ns.onLoad, function()
     ns.PerChar(DB, "items", "del")
     ns.PerChar(DB, "sell", "del")
     ns.PerChar(DB, "keep", "del")
+    -- (28 Nov) he: "flush all auto sell lists because we had this list shared between characters, so if one
+    -- sold one item on auto sell then other character when got that item ... it would still got sold". Once
+    -- for every character: the Always sell / delete and Sell lists start empty (Keep stays); the shared
+    -- copy that characters who log in later start from is emptied too.
+    local c = ns.char
+    if c and not c.listsFlushed1 then
+      wipe(DB.items) wipe(DB.sell)
+      if DB.shared then DB.shared.items, DB.shared.sell = {}, {} end
+      c.listsFlushed1 = true
+    end
   end
   DB.items = DB.items or {}
   DB.now = DB.now or {}
