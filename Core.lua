@@ -16,6 +16,7 @@ ns.MODULES = {
   { key = "scrolls", folder = "Rucksack_Scrolls", name = "Scrolls", what = "mages: one click deciphers a scroll" },
   { key = "bags", folder = "Rucksack_Bags", name = "Bags", what = "your bag: groups, sell, delete and bank windows" },
   { key = "haul", folder = "Rucksack_Haul", name = "Haul", what = "what your loot is worth, per hour" }, -- (19 Nov)
+  { key = "cook", folder = "Rucksack_CraftMats", name = "CraftMats", what = "your professions: materials marked, recipes" }, -- (29 Nov)
 }
 ns.loaded = {}   -- key -> true once that module's files ran
 function ns.Has(key) return ns.loaded[key] and true or false end
@@ -88,6 +89,7 @@ function ns.ModuleWanted(key)
     local _, class = UnitClass("player")
     return class == "MAGE"
   end
+  if key == "cook" then return false end -- (29 Nov: CraftMats is new; off until you tick it)
   return true
 end
 function ns.SetModuleWanted(key, on)
@@ -493,6 +495,7 @@ BINDING_NAME_AUTODELETE_TOGGLE = "Open Rucksack"
 _G["BINDING_NAME_CLICK EatDrinkButton:LeftButton"] = "Rations: eat and drink"
 _G["BINDING_NAME_CLICK RucksackFoodButton:LeftButton"] = "Rations: food only"
 _G["BINDING_NAME_CLICK RucksackDrinkButton:LeftButton"] = "Rations: water only"
+BINDING_NAME_RUCKSACK_CRAFTMATS = "Open CraftMats" -- (29 Nov; Shift+K to start)
 
 -- The numbers Home and the Pocket show (10 Nov). Cheap enough to build on every bag change.
 function ns.Summary()

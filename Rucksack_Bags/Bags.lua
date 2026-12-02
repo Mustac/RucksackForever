@@ -899,9 +899,9 @@ local function decorate(b)
   d.quest:SetPoint("TOPRIGHT", -1, -1)
   d.quest:SetText("|cffffe45c!|r")
   d.needed = b:CreateTexture(nil, "OVERLAY", nil, 6) -- (16 Nov) a quest you have needs it: kept, not sold
-  d.needed:SetTexture(ICONS .. "questbang") -- (17 Nov: our own big "!", no yellow square)
-  d.needed:SetSize(20, 20)
-  d.needed:SetPoint("TOPRIGHT", 3, 2)
+  d.needed:SetTexture(ICONS .. "quest") -- (29 Nov: his round badges; before: a big "!" and "!?" he found ugly)
+  d.needed:SetSize(13, 13) -- (29 Nov: "a bit smaller"; a profession badge sits left of it, both along the top)
+  d.needed:SetPoint("TOPRIGHT", -1, -1)
   -- (18 Nov) a real quest item: the game's own gold quest border round the slot; an item a quest of
   -- yours needs: how many it still needs, under its "!?"
   d.qborder = b:CreateTexture(nil, "OVERLAY", nil, 5)
@@ -909,7 +909,7 @@ local function decorate(b)
   d.qborder:SetAllPoints()
   d.qborder:Hide()
   d.qnum = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  d.qnum:SetPoint("TOPRIGHT", -2, -17)
+  d.qnum:SetPoint("TOP", d.needed, "BOTTOM", 0, 1) -- (29 Nov: follows the badge when CraftMats moves it)
   do local f = d.qnum:GetFont() if f then d.qnum:SetFont(f, 10, "OUTLINE") end end
   d.qnum:SetTextColor(1, 0.85, 0.2)
   d.tag = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall") -- "BoE", "open"
@@ -984,13 +984,17 @@ local function getButton(bag, slot)
   decorate(b)
   b:HookScript("OnEnter", extraTip)
   -- (15 Nov) Alt + left-click: this stack goes to the bank; Alt + right-click: it stays (Side.lua)
-  pcall(b.RegisterForClicks, b, "LeftButtonUp", "RightButtonUp", "MiddleButtonUp")
+  -- (2 Dec) he: "remove bug that when middle click we also are equping, middle click is just for lock and
+  -- unlock": the game's own click on these buttons treats every button but the left one like a right-click
+  -- (use / equip). So the middle button isn't a click any more; its press is caught on mouse-up instead.
+  pcall(b.RegisterForClicks, b, "LeftButtonUp", "RightButtonUp")
+  b:HookScript("OnMouseUp", function(self, button)
+    if button ~= "MiddleButton" or not self:IsMouseOver() then return end -- (28 Nov) locks / unlocks this one item
+    local e = info[self]
+    if e and e.id and e.bag and e.slot and B.LockHere and B.LockHere(e) and ns.ToggleLock then ns.ToggleLock(e.bag, e.slot) end
+  end)
   b:HookScript("OnClick", function(self, button)
-    if button == "MiddleButton" then -- (28 Nov) middle-click locks / unlocks this one item
-      local e = info[self]
-      if e and e.id and e.bag and e.slot and B.LockHere and B.LockHere(e) and ns.ToggleLock then ns.ToggleLock(e.bag, e.slot) end
-      return
-    end
+    if button == "MiddleButton" then return end
     if B.AltClick and IsAltKeyDown and IsAltKeyDown() then B.AltClick(info[self], button)
     elseif B.DroppedOn then B.DroppedOn(info[self]) end -- (an item from a box put on an empty slot)
   end)
@@ -1034,7 +1038,7 @@ local function paint(b, e, count)
   if b.SetItemButtonQuality then b:SetItemButtonQuality(e.quality, e.link, true)
   elseif SetItemButtonQuality then SetItemButtonQuality(b, e.quality, e.link) end
   SetItemButtonCount(b, count or 0)
-  SetItemButtonDesaturated(b, e.locked and true or false)
+  SetItemButtonDesaturated(b, (e.busy or e.locked) and true or false)
   if b.UpdateExtended then b:UpdateExtended() end
   if b.SetReadable then b:SetReadable(e.readable) else b.readable = e.readable end
   if b.SetMatchesSearch then b:SetMatchesSearch(true) end
@@ -1146,9 +1150,15 @@ local function readBags(ids)
     st.bagSize[bag], st.bagFree[bag] = n, 0
     for slot = 1, n do
       local it = C_Container.GetContainerItemInfo(bag, slot)
-      if it and it.itemID then
+      -- (29 Nov) he: "when I put item in AH action slot that item should be hiden in our bag ... if we sell it, it
+      -- wont touch inventory sorting and slots nothing": while it sits in the auction house's sell slot it shows
+      -- as an empty slot, so selling it changes nothing in the bag.
+      local away = it and it.itemID and it.isLocked and IS_BAG[bag] and B.AtAuction and B.AtAuction(bag, slot, it)
+      if it and it.itemID and not away then
+        -- (busy = the game's own lock: on the cursor, in a trade; 29 Nov: it was "locked" and Rucksack's Lock
+        -- then put it first and covered it)
         items[#items + 1] = { bag = bag, slot = slot, id = it.itemID, link = it.hyperlink, count = it.stackCount or 1,
-          quality = it.quality, locked = it.isLocked, icon = it.iconFileID or ns.GetIcon(it.itemID), readable = it.isReadable,
+          quality = it.quality, busy = it.isLocked, icon = it.iconFileID or ns.GetIcon(it.itemID), readable = it.isReadable,
           bound = it.isBound, open = it.hasLoot and true or nil }
       elseif not IS_BAG[bag] and B.IsLockedSlot(bag, slot) then
         -- (a bank slot the game shows locked: not counted, not shown)
@@ -2426,8 +2436,7 @@ local function show(e, x, y, text, withDot)
   local letter = needed == "start" or needed == "maybe"
   if letter and d.neededKind ~= needed then
     d.neededKind = needed
-    d.needed:SetTexture(ICONS .. (needed == "start" and "questbang" or "questmaybe"))
-    if needed == "start" then d.needed:SetSize(20, 20) else d.needed:SetSize(26, 26) end
+    d.needed:SetTexture(ICONS .. (needed == "start" and "quest" or "questneed"))
   end
   d.needed:SetShown(letter)
   d.qborder:SetShown(needed == "quest")
@@ -2681,7 +2690,9 @@ local function drawGroups(byCat, order, text, cols, W)
   for _, c in ipairs(order) do
     local items = byCat[c.key]
     local space = c.spec and PANE == MAIN and B.specSpace and B.specSpace[c.key]
-    if items and (#items > 0 or (c.custom and not PANE.static) or space) then
+    -- (29 Nov) he: "if there is no items inside category hide it all together": a group with nothing in it
+    -- isn't shown (while you hold an item, every group you can drop on has its + slot, so it shows then)
+    if items and #items > 0 then
       li = li + 1
       local l = label(li)
       local n = #items
@@ -4558,7 +4569,7 @@ end)()
     for _, bag in ipairs(BAGS) do
       for _, b in pairs(buttons[bag] or {}) do
         if leftOnly then pcall(b.RegisterForClicks, b, "LeftButtonUp")
-        else pcall(b.RegisterForClicks, b, "LeftButtonUp", "RightButtonUp", "MiddleButtonUp") end
+        else pcall(b.RegisterForClicks, b, "LeftButtonUp", "RightButtonUp") end -- (2 Dec: no middle button, see above)
       end
     end
   end
@@ -4642,7 +4653,7 @@ end)()
     local sid, n, link = ns.SlotInfo(e.bag, e.slot)
     if sid ~= e.id then return false end
     if B.BankSlot and B.BankSlot(e.bag, e.slot) then return false end
-    if e.locked or (ns.ItemLocked and ns.ItemLocked(e.bag, e.slot, e.id)) then return false end -- (28 Nov: locked, never sold)
+    if e.locked or e.busy or (ns.ItemLocked and ns.ItemLocked(e.bag, e.slot, e.id)) then return false end -- (28 Nov: locked, never sold; busy: the game holds it)
     local yes, r = ns.VendorBetter(e.id, link or e.link, n)
     return yes, r
   end
@@ -4827,3 +4838,52 @@ function B.SetRefuse(id, link)
   Print((link or ns.NameOf(id) or "That item") .. " is in your equipment set \"" .. (r and r.name or "?") ..
     "\": it stays where it is (you can put it on). Take it out of the set to move, sell or delete it.")
 end
+
+
+---------------------------------------------------------------------------
+-- (29 Nov) What sits in the auction house's sell slot. The game keeps that bag slot locked while it's there.
+-- New auction house: its sell frames say which bag slot (exact). Old one: the locked slot holding the item
+-- the sell slot shows, while nothing is on the cursor (an item you're holding is locked too).
+---------------------------------------------------------------------------
+;(function()
+  local open, held = false, {}
+  local function sellSlots()
+    local t = {}
+    local f = rawget(_G, "AuctionHouseFrame")
+    if f then
+      for _, k in ipairs({ "ItemSellFrame", "CommoditiesSellFrame" }) do
+        local sf = f[k]
+        if sf and sf.GetItem then
+          local ok, loc = pcall(sf.GetItem, sf)
+          if ok and loc and loc.IsBagAndSlot and loc:IsBagAndSlot() then
+            local bag, slot = loc:GetBagAndSlot()
+            if bag then t[bag .. ":" .. slot] = true end
+          end
+        end
+      end
+      return t, true
+    end
+    return t, false
+  end
+  function B.AtAuction(bag, slot, it)
+    if not open then return false end
+    local t, modern = sellSlots()
+    if modern then return t[bag .. ":" .. slot] or false end
+    local get = rawget(_G, "GetAuctionSellItemInfo")
+    if not get then return false end
+    local name = get()
+    if not name then wipe(held) return false end
+    local k = bag .. ":" .. slot
+    if (CursorHasItem and CursorHasItem()) then return held[k] or false end -- (holding something: only what was there already)
+    local iname = it.hyperlink and it.hyperlink:match("%[(.-)%]") or ns.NameOf(it.itemID)
+    held[k] = (iname == name) or nil
+    return held[k] or false
+  end
+  local ev = CreateFrame("Frame")
+  for _, e in ipairs({ "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "NEW_AUCTION_UPDATE" }) do pcall(ev.RegisterEvent, ev, e) end
+  ev:SetScript("OnEvent", function(_, e)
+    if e == "AUCTION_HOUSE_SHOW" then open = true
+    elseif e == "AUCTION_HOUSE_CLOSED" then open = false wipe(held) end
+    if B.Changed then pcall(B.Changed) end
+  end)
+end)()

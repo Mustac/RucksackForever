@@ -14,7 +14,7 @@ Everything is in one window (`/ruck`), with a small on-screen Pocket that shows 
 
 ## Modules: only load what you use
 
-Rucksack loads only the parts you turn on in **Settings > Modules**. **Bags** is the bag itself, with selling, deleting and the bank built in (it starts on). **Rations**, **Darkmoon Faire** and **Scrolls** are extras. Click the cards you want, then **Apply**. New ones load right away; ones you turned off stop after a reload, and then they use no memory and do nothing. Each character has its own choice, and **Scrolls turns itself on for mages only**.
+Rucksack loads only the parts you turn on in **Settings > Modules**. **Bags** is the bag itself, with selling, deleting and the bank built in (it starts on). **Rations**, **Darkmoon Faire**, **Scrolls**, **Haul** and **CraftMats** are extras. Click the cards you want, then **Apply**. New ones load right away; ones you turned off stop after a reload, and then they use no memory and do nothing. Each character has its own choice, **Scrolls turns itself on for mages only**, and **CraftMats** is off until you tick it.
 
 ## Rations: eat and drink with one click
 
@@ -79,7 +79,8 @@ B, the bag buttons, vendors, mail and trades open Rucksack's bag. Items work as 
 - **The bags row:** click the arrow next to Rucksack in the corner (Rucksack's icon itself opens the Bags settings). A pin that keeps the bag window where it is, your four bags and the reagent bag with their free slots (drop a bag on a bag to swap, or click one to take it out: even a full one, Rucksack moves its items out first), Hidden, New group, Delete group and a padlock that locks the groups (items still move from one group to another).
 - **Hidden:** a small bag for things you never need to look at (Skinning Knife, Mining Pick, Hearthstone...). It looks like the boxes beside the bag: drop an item on its empty slot and the bag stops showing it; it stays usable from there.
 - **Your bank and other characters:** the characters button lists them; point at one and pick **Inventory** or **Bank**. Each opens in its own window, as it was when last seen; at a banker your bank is live. Item tooltips say where else you have an item.
-- **Quest marks:** a big yellow **!** on an item that starts a quest, a gold border on quest items, and **!?** on ordinary items one of your quests needs, with how many it still needs (they're kept for it).
+- **Empty groups** are hidden; while you hold an item, the groups you can drop it in show their green +.
+- **Quest marks:** a round gold **!** badge on an item that starts a quest, a gold border on quest items, and a round scroll badge on ordinary items one of your quests needs, with how many it still needs (they're kept for it).
 - **Tool row:** under Rucksack's icon: Haul, Track, Restock, Hidden (the Boxes corner button is in the header). The bags row opens between the header and it. **Look** goes Rows, Packed, One bag.
 - **Armour sets:** items in your equipment sets (the game's equipment manager or ItemRack) get their own group, first set first. Their slots have a red border; they stay where they are (you can still use them and put them on), and they're never moved to another group, sold, deleted or disenchanted until you take them out of the set.
 - New items, every empty slot, BoE and "open" tags, Tidy, merged or separate stacks, search, columns and size.
@@ -97,6 +98,14 @@ B, the bag buttons, vendors, mail and trades open Rucksack's bag. Items work as 
 
 - One click on the scroll button (or the **Decipher** macro) casts Comprehend Scroll on your next scroll: the hardest one your Comprehension skill allows, so you never get turned into a sheep.
 - A page with your Comprehension skill and every scroll in your bags. Clean-up keeps undeciphered scrolls; other classes keep them to send to their mage.
+
+## CraftMats: your professions and their materials
+
+*   Off to start: tick it in **Settings > Modules**. **Shift+K** opens its page.
+*   For each profession, **Mark in bag**: **Off**, **My recipes** (the ones you Pick), **Levelling** (every recipe that still gives you skill; it follows your skill) or **Skill range** (from one skill to another, up to 300).
+*   **Crafted parts too:** when a recipe needs something you craft (a bar, a bolt of cloth), its materials are marked as well.
+*   **In your bag:** marked materials get their profession's round badge and go in the **Materials** group, which isn't shown while it's empty. The badge only tells you what an item is for: it can still be sold or deleted. Its tooltip lists the recipes that use it.
+*   Recipes are read when you open a profession's window (open each one once). Click a recipe for what it needs and Make it.
 
 ## Home, Pocket and Guide
 

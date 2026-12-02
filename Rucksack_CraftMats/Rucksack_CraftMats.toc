@@ -1,0 +1,14 @@
+## Interface: 16001
+## Title: |cffc8a165Ruck|r|cffffd100sack|r: |cffff9933CraftMats|r
+## Notes: Part of Rucksack: the materials your professions still need get the profession's badge in your bag and are never sold or deleted. Recipes for every profession, what you can make now, and a shopping list for the ones you pin. Turn it on or off in Rucksack's Settings > Modules.
+## Author: Marijan
+## Version: 1.9.19
+## Dependencies: Rucksack
+## LoadOnDemand: 1
+## SavedVariables: RucksackCookDB
+
+Cooking.lua
+CookingData.lua
+ProfData.lua
+CookingUI.lua
+Hook.lua

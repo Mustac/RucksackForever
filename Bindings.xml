@@ -5,6 +5,9 @@
 	<Binding name="AUTODELETE_TOGGLE" category="Rucksack">
 		Rucksack_Toggle()
 	</Binding>
+	<Binding name="RUCKSACK_CRAFTMATS" category="Rucksack">
+		if RucksackCraftMats_Toggle then RucksackCraftMats_Toggle() elseif Rucksack_Open then Rucksack_Open("cook") end
+	</Binding>
 	<Binding name="CLICK EatDrinkButton:LeftButton" category="Rucksack"/>
 	<Binding name="CLICK RucksackFoodButton:LeftButton" category="Rucksack"/>
 	<Binding name="CLICK RucksackDrinkButton:LeftButton" category="Rucksack"/>

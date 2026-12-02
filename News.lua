@@ -148,19 +148,20 @@ end)
 -- short what we did and new feature that is on now", then "popup in wow". Shown once per account per
 -- WHATSNEW (RucksackDB.whatsNew), 14 s after login, not in a fight, after the bag-addon message above
 -- when that one shows too. A new install never sees it. For the next release: change WHATSNEW and TEXT.
-local WHATSNEW = "1.9.18"
-local SEEN = "1.9.18" -- (what's stored as seen; raised when the text changes, so it shows once more)
+local WHATSNEW = "1.9.19"
+local SEEN = "1.9.19" -- (what's stored as seen; raised when the text changes, so it shows once more)
 local G, W = "|cffffd100", "|r"
 local TEXT = table.concat({
   G .. "New:" .. W,
-  "- " .. G .. "Lock an item:" .. W .. " middle-click an armour piece, weapon or tool in your bag to lock it (a small gold padlock shows), and again to unlock it. Each item is locked on its own. A locked item can only be equipped: it's never sold, deleted, disenchanted, mailed, traded or banked. Locked items sit first in their group, or all together in a Locked group (a tick on the Bags page).",
-  "- " .. G .. "Pick multiple:" .. W .. " click \"Pick multiple\" under Always, Once or Send to bank, click items in your bag (a green border shows what you picked), then click the button again: they all go in that box. Escape cancels.",
-  "- " .. G .. "Auto sort button is back" .. W .. " in the row under your bag: turn it off and nothing moves or re-sorts by itself.",
+  "- " .. G .. "CraftMats" .. W .. " (a new part, off to start: tick it in Settings > Modules). For each profession, pick what to mark: your own recipes, Levelling (what still gives you skill) or a skill range. Their materials, and the materials of parts you craft for them, get the profession's badge and go in a Materials group in your bag. Shift+K opens it.",
+  "- " .. G .. "New quest marks:" .. W .. " a gold ! badge on an item that starts a quest, and a scroll badge on an item one of your quests needs.",
+  "- " .. G .. "Empty groups are hidden." .. W .. " Hold an item and the groups you can drop it in show up with their green +.",
+  "- A new Rucksack icon.",
   "",
   G .. "Fixed:" .. W,
-  "- " .. G .. "Sell lists were shared by your characters:" .. W .. " something one character put on Always sell could be sold by another one that needed it. That's fixed: each character now has its own list. To start clean, everyone's Always sell / delete and Sell lists were emptied once (your Keep list stays).",
-  "- Sell / delete once forgets a stack as soon as it's sold, deleted or moved.",
-  "- A stack you split by hand (Shift-click) no longer joins back together when you put the part in your bag.",
+  "- An item you put in the auction house's sell slot leaves your bag at once, so posting it doesn't move anything.",
+  "- An item you pick up no longer jumps to the front of its group while you hold it (1.9.18 took it for a Locked item).",
+  "- Middle-click on an item only locks or unlocks it now. Before, it also put the item on.",
 }, "\n")
 
 local wbox

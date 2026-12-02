@@ -9,6 +9,7 @@ move-folders:
   Rucksack/Rucksack_Scrolls: Rucksack_Scrolls
   Rucksack/Rucksack_Bags: Rucksack_Bags
   Rucksack/Rucksack_Haul: Rucksack_Haul
+  Rucksack/Rucksack_CraftMats: Rucksack_CraftMats
 
 manual-changelog:
   filename: CHANGELOG.md

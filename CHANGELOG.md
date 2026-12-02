@@ -1,3 +1,18 @@
+# Rucksack 1.9.19
+
+### New
+- **CraftMats** (a new part, off to start: tick it in Settings > Modules). For each profession, pick what to mark: your own recipes, Levelling (what still gives you skill) or a skill range. Their materials, and the materials of parts you craft for them, get the profession's badge and go in a Materials group in your bag. Shift+K opens it.
+- **New quest marks:** a gold ! badge on an item that starts a quest, and a scroll badge on an item one of your quests needs.
+- **Empty groups are hidden.** Hold an item and the groups you can drop it in show up with their green +.
+- A new Rucksack icon.
+
+### Fixed
+- An item you put in the auction house's sell slot leaves your bag at once, so posting it doesn't move anything.
+- An item you pick up no longer jumps to the front of its group while you hold it (1.9.18 took it for a Locked item).
+- Middle-click on an item only locks or unlocks it now. Before, it also put the item on.
+
+Feedback, ideas, bugs: write to me on the website, [rucksackforever.duckdns.org](https://rucksackforever.duckdns.org/).
+
 # Rucksack 1.9.18
 
 ### New

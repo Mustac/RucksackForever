@@ -385,6 +385,20 @@ local function List(parent, y)
       if r.onRemove then r.onRemove() end
     end)
     r.delBtn:Hide()
+    -- (29 Nov) an optional small button left of it (e.extraLabel / e.onExtra / e.extraWidth): CraftMats' Pick
+    r.extraBtn = CreateFrame("Button", nil, r, "UIPanelButtonTemplate")
+    r.extraBtn:SetSize(24, 18)
+    r.extraBtn:SetPoint("RIGHT", r.delBtn, "LEFT", -3, 0)
+    r.extraBtn:SetScript("OnClick", function() if r.onExtra then r.onExtra() end end)
+    r.extraBtn:SetScript("OnEnter", function(self)
+      if not r.extraTip then return end
+      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+      GameTooltip:AddLine(r.extraTip[1])
+      GameTooltip:AddLine(r.extraTip[2], 1, 1, 1, true)
+      GameTooltip:Show()
+    end)
+    r.extraBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    r.extraBtn:Hide()
     r.tag = r:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
     r.tag:SetPoint("RIGHT", -4, 0)
     r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
@@ -410,10 +424,18 @@ local function List(parent, y)
       r.text:SetFontObject(e.dim and "GameFontDisableSmall" or "GameFontHighlightSmall")
       r.text:SetText(e.text)
       r.tag:SetText(e.tag or "")
+      r.onExtra, r.extraTip = e.onExtra, e.extraTip
+      if e.onExtra and e.onRemove then
+        r.extraBtn:SetWidth(e.extraWidth or 24)
+        r.extraBtn:SetText(e.extraLabel or "*")
+        r.extraBtn:Show()
+      else
+        r.extraBtn:Hide()
+      end
       if e.onRemove then
         r.delBtn:SetText(e.removeLabel or "Remove")
         r.delBtn:Show()
-        r.tag:SetPoint("RIGHT", r.delBtn, "LEFT", -6, 0)
+        r.tag:SetPoint("RIGHT", e.onExtra and r.extraBtn or r.delBtn, "LEFT", -6, 0)
       else
         r.delBtn:Hide()
         r.tag:SetPoint("RIGHT", -4, 0)
@@ -576,6 +598,8 @@ do
       tip = "Mages: one click deciphers your next scroll with Comprehend Scroll, only the ones your skill allows. Turned on by itself for mages, off for everyone else." },
     haul = { icon = "Interface\\Icons\\INV_Misc_Coin_17",
       tip = "What you loot and what it's worth (auction house and vendor), gold per hour, each pull, and your past runs day by day. Start a run with the Haul button under Rucksack's icon in your bag. Sort loot then sorts what you picked up: what a vendor pays more for goes on Sell, what's worth more at the auction house stays in its group." },
+    cook = { icon = "Interface\\Icons\\INV_Misc_Note_01",
+      tip = "CraftMats: for each profession, mark the materials of the recipes you pick, of every recipe that still gives you skill, or of a skill range (and of the parts you craft for them). They get the profession's badge in your bag and go in a Materials group. Recipes for every profession and what you can make now. Shift+K opens it." },
     bags = { icon = "Interface\\Icons\\INV_Misc_Bag_08",
       tip = "Rucksack's bag, instead of the game's bags: items in groups (weapons, armour, food, your own groups...), windows beside it for what's sold, thrown away or sent to the bank, and it keeps bag slots free for you. Your bank and your other characters too. Opens on B.\n\nTurn off other bag addons (Bagnon, Baganator...) while it's on." },
   }
