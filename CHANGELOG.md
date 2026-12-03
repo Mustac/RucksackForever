@@ -1,3 +1,10 @@
+# Rucksack 1.9.22
+
+### Changed
+- No more windows popping up on your screen after an update (the "what's new" window). What's new is still here and on the website.
+
+Feedback, ideas, bugs: write to me on the website, [rucksackforever.duckdns.org](https://rucksackforever.duckdns.org/).
+
 # Rucksack 1.9.21
 
 ### New

@@ -6,6 +6,10 @@
 -- already has the bag (Core.lua turned it on); someone who had both off gets a button to try it.
 -- If another bag addon is running, a button turns it off and reloads.
 local ADDON, ns = ...
+-- (3 Dec) he: "do not show notifications on screen anymore until I tell you, and when I tell you show it
+-- just once". POPUPS = false: neither window below shows (and neither is marked as seen). When he asks
+-- for one: POPUPS = true, with a new WHATSNEW / SEEN and TEXT, so it shows once per account.
+local POPUPS = false
 
 local OTHERS = { "Bagnon", "Baganator", "AdiBags", "ArkInventory", "BetterBags", "Combuctor", "Inventorian",
   "LiteBag", "Sorted", "OneBag3", "cargBags_Nivaya", "BaudBag", "TBag", "Bagshui" }
@@ -124,7 +128,7 @@ ev:SetScript("OnEvent", function(self, event, arg)
     self:UnregisterEvent("ADDON_LOADED")
     -- (Core.lua made RucksackDB already: ns.newInstall says whether it was empty)
     if ns.newInstall then RucksackDB.bagAddonNews = true return end
-    if RucksackDB.bagAddonNews then return end
+    if RucksackDB.bagAddonNews or not POPUPS then return end
     self:RegisterEvent("PLAYER_LOGIN")
   elseif event == "PLAYER_LOGIN" then
     C_Timer.After(12, function()
@@ -241,7 +245,7 @@ local wwait
 local wev = CreateFrame("Frame")
 wev:RegisterEvent("ADDON_LOADED")
 local function tryWhatsNew()
-  if RucksackDB.whatsNew == SEEN then return end
+  if RucksackDB.whatsNew == SEEN or not POPUPS then return end
   if InCombatLockdown() then wwait = true wev:RegisterEvent("PLAYER_REGEN_ENABLED") return end
   local other = rawget(_G, "RucksackNews")
   if other and other:IsShown() then -- (the bag-addon message first; this one after it's closed)
@@ -255,7 +259,7 @@ wev:SetScript("OnEvent", function(self, event, arg)
     if arg ~= ADDON then return end
     self:UnregisterEvent("ADDON_LOADED")
     if ns.newInstall then RucksackDB.whatsNew = SEEN return end
-    if RucksackDB.whatsNew == SEEN then return end
+    if RucksackDB.whatsNew == SEEN or not POPUPS then return end
     self:RegisterEvent("PLAYER_LOGIN")
   elseif event == "PLAYER_LOGIN" then
     C_Timer.After(14, tryWhatsNew)
