@@ -11,4 +11,6 @@
 	<Binding name="CLICK EatDrinkButton:LeftButton" category="Rucksack"/>
 	<Binding name="CLICK RucksackFoodButton:LeftButton" category="Rucksack"/>
 	<Binding name="CLICK RucksackDrinkButton:LeftButton" category="Rucksack"/>
+	<Binding name="CLICK RucksackHealPotButton:LeftButton" category="Rucksack"/>
+	<Binding name="CLICK RucksackManaPotButton:LeftButton" category="Rucksack"/>
 </Bindings>

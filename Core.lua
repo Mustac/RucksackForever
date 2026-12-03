@@ -503,6 +503,8 @@ BINDING_NAME_AUTODELETE_TOGGLE = "Open Rucksack"
 _G["BINDING_NAME_CLICK EatDrinkButton:LeftButton"] = "Rations: eat and drink"
 _G["BINDING_NAME_CLICK RucksackFoodButton:LeftButton"] = "Rations: food only"
 _G["BINDING_NAME_CLICK RucksackDrinkButton:LeftButton"] = "Rations: water only"
+_G["BINDING_NAME_CLICK RucksackHealPotButton:LeftButton"] = "Rations: best healing potion"
+_G["BINDING_NAME_CLICK RucksackManaPotButton:LeftButton"] = "Rations: best mana potion"
 BINDING_NAME_RUCKSACK_CRAFTMATS = "Open CraftMats" -- (29 Nov; Shift+K to start)
 
 -- The numbers Home and the Pocket show (10 Nov). Cheap enough to build on every bag change.

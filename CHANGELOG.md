@@ -1,3 +1,15 @@
+# Rucksack 1.9.21
+
+### New
+- **Potion buttons:** beside the eat button there's now a **Heal** and a **Mana** button. They drink your best healing and mana potion, and they work in a fight.
+  - The macros **HealPot** and **ManaPot** do the same. They're shared by all your characters and kept up to date, like EatDrink.
+  - When your best potion is down to its last one, the next best is used after it, so you don't run dry in the middle of a fight.
+  - Rejuvenation potions count as healing potions. Warriors and rogues get no Mana button.
+  - Shift-drag a button to move it, each one on its own. Put back (Rations page) sets them beside the eat button again.
+  - Don't want the buttons? Untick Potion buttons on the Rations page (the macros still work).
+
+Feedback, ideas, bugs: write to me on the website, [rucksackforever.duckdns.org](https://rucksackforever.duckdns.org/).
+
 # Rucksack 1.9.20
 
 ### New

@@ -21,8 +21,8 @@ do
     "Shows or hides the eat button on your screen. Hidden, the EatDrink, Eat and Drink macros still work. (Turn Rations off completely in Settings > Modules.)")
   local next = Text(p, 0, -30, "GameFontHighlightSmall", 440)
   local y = -52
-  controls[#controls + 1] = p:Add(Check(p, 0, y, "Keep the macros up to date  |cffaaaaaa(EatDrink, Eat, Drink)|r",
-    "Three macros for your action bars, shared by all your characters (/macro, General tab):\n|cffffd100EatDrink|r: same as the eat button (eats and drinks, or what the Eat button choice says).\n|cffffd100Eat|r: food only.\n|cffffd100Drink|r: water only.\nRucksack keeps them up to date with the food and water of the character you're playing. A character's own older EatDrink macro is kept up to date too.",
+  controls[#controls + 1] = p:Add(Check(p, 0, y, "Keep the macros up to date  |cffaaaaaa(EatDrink, Eat, Drink, HealPot, ManaPot)|r",
+    "Macros for your action bars, shared by all your characters (/macro, General tab):\n|cffffd100EatDrink|r: same as the eat button (eats and drinks, or what the Eat button choice says).\n|cffffd100Eat|r: food only.\n|cffffd100Drink|r: water only.\n|cffffd100HealPot|r, |cffffd100ManaPot|r: your best healing and mana potion.\nRucksack keeps them up to date with the food, water and potions of the character you're playing. A character's own older EatDrink macro is kept up to date too.",
     function() return E().macro ~= false end, function(v) E().macro = v ns.Eat.Update(v) end))
   y = y - 26
   -- (10 Nov) which food and water go first, and from which levels
@@ -136,12 +136,18 @@ do
   -- (1.7.4) the macros: drag one onto your bars from here; Create macros makes the missing ones
   do
     local DOES = { EatDrink = "Same as the eat button: eats and drinks (or what the Eat button choice says).",
-      Eat = "Eats your best food (food only).", Drink = "Drinks your best water (water only)." }
+      Eat = "Eats your best food (food only).", Drink = "Drinks your best water (water only).",
+      HealPot = "Drinks your best healing potion. Works in a fight.", ManaPot = "Drinks your best mana potion. Works in a fight." }
     local mIcons = {}
-    for i, name in ipairs(ns.Eat.MACROS) do
+    -- (3 Dec) a second row: the potion macros, HealPot and ManaPot
+    local ALL = {}
+    for i, name in ipairs(ns.Eat.MACROS) do ALL[#ALL + 1] = { name, (i - 1) * 118, y + 2 } end
+    for i, name in ipairs(ns.Eat.POTION_MACROS or {}) do ALL[#ALL + 1] = { name, (i - 1) * 118, y - 26 } end
+    for i, row in ipairs(ALL) do
+      local name = row[1]
       local b = CreateFrame("Button", nil, p)
       b:SetSize(24, 24)
-      b:SetPoint("TOPLEFT", (i - 1) * 118, y + 2)
+      b:SetPoint("TOPLEFT", row[2], row[3])
       b.tex = b:CreateTexture(nil, "ARTWORK")
       b.tex:SetAllPoints()
       b.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
@@ -161,6 +167,12 @@ do
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine(name)
         GameTooltip:AddLine(DOES[name], 1, 1, 1, true)
+        local P = ns.Eat.Pot
+        local kind = (name == "HealPot" and "heal") or (name == "ManaPot" and "mana")
+        if P and kind then
+          local id = P.list[kind][1]
+          GameTooltip:AddLine(id and ("Now: " .. ns.NameOf(id) .. " x" .. (ns.GetCount(id) or 0)) or "Now: none in your bags", 1, 0.82, 0)
+        end
         GameTooltip:AddLine(ns.Eat.HasMacro(name) and "Drag it onto an action bar." or "Missing: click Create macros.", 0.7, 0.7, 0.7)
         GameTooltip:Show()
       end)
@@ -171,7 +183,20 @@ do
     create:SetSize(130, 22)
     create:SetPoint("TOPLEFT", 360, y + 1)
     create:SetScript("OnClick", function() ns.Eat.CreateMacros() end)
-    tip(create, "Create macros", "Makes the EatDrink, Eat and Drink macros that are missing (shared by all your characters, /macro General tab). The ones you have are left as they are.")
+    tip(create, "Create macros", "Makes the EatDrink, Eat, Drink, HealPot and ManaPot macros that are missing (shared by all your characters, /macro General tab). The ones you have are left as they are.")
+    -- (3 Dec) the Heal and Mana buttons beside the eat button
+    if ns.Eat.Pot then
+      p:Add(Check(p, 240, y - 26, "Potion buttons  |cffaaaaaa(Heal, Mana)|r",
+        "Two buttons beside the eat button: Heal drinks your best healing potion, Mana your best mana potion (no Mana button for warriors and rogues). They work in a fight. Rejuvenation potions count as healing potions.\n\nWhen your best potion is down to its last one, the next best is used after it, so you don't run dry in the middle of a fight.\n\nShift-drag a button to move it on its own (Put back sets both beside the eat button again).\n\nHidden, the HealPot and ManaPot macros still work.",
+        function() return ns.Eat.Pot.Shown() end, function(v) ns.Eat.Pot.SetShown(v) end))
+      -- (3 Dec) each one moves on its own (Shift-drag); this puts both back beside the eat button
+      local back = CreateFrame("Button", nil, p, "UIPanelButtonTemplate")
+      back:SetSize(90, 20)
+      back:SetPoint("TOPLEFT", 440, y - 26)
+      back:SetText("Put back")
+      back:SetScript("OnClick", function() ns.Eat.Pot.ResetPlace() end)
+      tip(back, "Put back", "Shift-drag the Heal or Mana button to move it on its own. This puts both back beside the eat button.")
+    end
     p.updates[#p.updates + 1] = function()
       local missing = 0
       for _, e in ipairs(mIcons) do
@@ -188,7 +213,7 @@ do
       create:SetEnabled(missing > 0 and not fight)
     end
   end
-  y = y - 32
+  y = y - 60 -- (3 Dec: two rows of macros now)
   -- (9 Nov) what one click uses: food, water or both, every time. (The "below N% health / mana"
   -- settings are gone: this server hides your current health and mana from addons.)
   -- (10 Nov) and "Separate": food and water as two buttons side by side (the Eat and drink key

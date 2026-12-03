@@ -46,6 +46,7 @@ local function tipLines(bag, slot)
 end
 
 local function num(s) return s and tonumber((s:gsub("[,%.]", ""))) end
+Eat.TipLines, Eat.Num = tipLines, num -- (3 Dec: Potions.lua reads potions the same way)
 
 -- what an item does: health and mana restored while seated; nil for anything else or buff food
 -- (second value: why it was skipped, for the window)
@@ -488,12 +489,15 @@ local function hasGlobal(name)
   return false
 end
 Eat.HasMacro = hasGlobal
+Eat.MacroIndexes = macroIndexes
 -- (1.7.4) the Create macros button: makes the ones that are missing (shared, General tab)
 function Eat.CreateMacros()
   if InCombatLockdown() then Print("macros can't be made in combat: try again after the fight.") return end
   local missing = 0
   for _, name in ipairs(MACROS) do if not hasGlobal(name) then missing = missing + 1 end end
-  if missing == 0 then Print("all three macros are already there (/macro, General tab).") return end
+  -- (3 Dec) and the potion macros, HealPot and ManaPot
+  for _, name in ipairs(Eat.POTION_MACROS or {}) do if not hasGlobal(name) then missing = missing + 1 end end
+  if missing == 0 then Print("all the macros are already there (/macro, General tab).") return end
   DB.macro = true
   wipe(lastBodies)
   Eat.Update(true)
