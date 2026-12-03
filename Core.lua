@@ -83,13 +83,18 @@ end
 
 function ns.ModuleWanted(key)
   if key == "del" then key = "bags" end
+  -- (2 Dec) he: "turn on CraftMats for everyone": once per character it's switched on, even where it was left
+  -- unticked in 1.9.19; after that the tick in Settings > Modules decides as usual
+  if key == "cook" and ns.char and not ns.char.craftOn then
+    ns.char.craftOn = true
+    if ns.char.modules then ns.char.modules.cook = nil end
+  end
   local mods = ns.char and ns.char.modules
   if mods and mods[key] ~= nil then return mods[key] end
   if key == "scrolls" then
     local _, class = UnitClass("player")
     return class == "MAGE"
   end
-  if key == "cook" then return false end -- (29 Nov: CraftMats is new; off until you tick it)
   return true
 end
 function ns.SetModuleWanted(key, on)
@@ -217,11 +222,14 @@ function ns.LockKey(bag, slot)
   return id and ("link:" .. (link or id)) or nil
 end
 -- armour, weapons and profession tools can be locked; consumables and the like can't
+-- (2 Dec) he: "make it so I can lock recipes and other materials": also recipes (9), trade goods (7),
+-- reagents (5) and gems (3)
+local LOCKABLE = { [2] = true, [4] = true, [9] = true, [7] = true, [5] = true, [3] = true }
 function ns.Lockable(id)
   if not id then return false end
   local instant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
   local classID = instant and select(6, instant(id))
-  if classID == 2 or classID == 4 then return true end
+  if classID and LOCKABLE[classID] then return true end
   return (ns.Del and ns.Del.IsTool and ns.Del.IsTool(id)) and true or false
 end
 function ns.ItemLocked(bag, slot, id)
@@ -257,7 +265,7 @@ function ns.ToggleLock(bag, slot)
     return false
   end
   if not ns.Lockable(id) then
-    ns.Print("Only armour, weapons and tools can be locked.")
+    ns.Print("Only armour, weapons, tools, recipes and materials can be locked (not food, potions or quest items).")
     return nil
   end
   c.lockN = (c.lockN or 0) + 1
@@ -267,7 +275,7 @@ function ns.ToggleLock(bag, slot)
     local m = c[which]
     if m then m[bag .. ":" .. slot] = nil end
   end
-  ns.Print(name .. " is locked: it can only be equipped. Middle-click it again to unlock it.")
+  ns.Print(name .. " is locked: it's never sold, deleted, banked, mailed or traded. Middle-click it again to unlock it.")
   if ns.Changed then ns.Changed() end
   return true
 end
@@ -322,7 +330,7 @@ function ns.HeldSplit(id)
 end
 -- why something is refused, in one chat line
 function ns.LockRefuse(link, what)
-  ns.Print((link or "That item") .. " is locked: " .. (what or "it can only be equipped") .. ". Middle-click it in your bag to unlock it.")
+  ns.Print((link or "That item") .. " is locked: " .. (what or "it stays in your bags") .. ". Middle-click it in your bag to unlock it.")
 end
 
 function ns.ItemName(link) return link and link:match("%[(.-)%]") or nil end

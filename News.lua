@@ -148,20 +148,21 @@ end)
 -- short what we did and new feature that is on now", then "popup in wow". Shown once per account per
 -- WHATSNEW (RucksackDB.whatsNew), 14 s after login, not in a fight, after the bag-addon message above
 -- when that one shows too. A new install never sees it. For the next release: change WHATSNEW and TEXT.
-local WHATSNEW = "1.9.19"
-local SEEN = "1.9.19" -- (what's stored as seen; raised when the text changes, so it shows once more)
+local WHATSNEW = "1.9.20"
+local SEEN = "1.9.20" -- (what's stored as seen; raised when the text changes, so it shows once more)
 local G, W = "|cffffd100", "|r"
 local TEXT = table.concat({
-  G .. "New:" .. W,
-  "- " .. G .. "CraftMats" .. W .. " (a new part, off to start: tick it in Settings > Modules). For each profession, pick what to mark: your own recipes, Levelling (what still gives you skill) or a skill range. Their materials, and the materials of parts you craft for them, get the profession's badge and go in a Materials group in your bag. Shift+K opens it.",
-  "- " .. G .. "New quest marks:" .. W .. " a gold ! badge on an item that starts a quest, and a scroll badge on an item one of your quests needs.",
-  "- " .. G .. "Empty groups are hidden." .. W .. " Hold an item and the groups you can drop it in show up with their green +.",
-  "- A new Rucksack icon.",
+  G .. "CraftMats is now on for everyone." .. W .. " Made by Pash0 Nightgale. What it does:",
+  "- It knows your professions and shows which items in your bag you need for them: those items get a small round badge of the profession (a pot for Cooking, an anvil for Blacksmithing...) and sit together in a " .. G .. "Materials" .. W .. " group.",
+  "- Hover an item with a badge to see which recipes use it.",
+  "- " .. G .. "Shift+K" .. W .. " opens its page. For each profession you choose what counts: " .. G .. "Levelling" .. W .. " (recipes that still give you skill, the start), " .. G .. "My recipes" .. W .. " (only the ones you pick) or a " .. G .. "skill range" .. W .. " (for example 150 to 200).",
+  "- Things you craft for a recipe count too: if a recipe needs a bolt of cloth, the cloth gets the badge.",
+  "- The badge only tells you what an item is for. It never stops you from selling or deleting it.",
+  "- Open each profession window once, so it can read your recipes.",
+  "- Don't want it? Untick CraftMats in Settings > Modules.",
   "",
-  G .. "Fixed:" .. W,
-  "- An item you put in the auction house's sell slot leaves your bag at once, so posting it doesn't move anything.",
-  "- An item you pick up no longer jumps to the front of its group while you hold it (1.9.18 took it for a Locked item).",
-  "- Middle-click on an item only locks or unlocks it now. Before, it also put the item on.",
+  G .. "Lock more things:" .. W .. " middle-click now also locks recipes and materials (cloth, ore, herbs, gems...), not only gear and tools.",
+  G .. "Scrolls group:" .. W .. " mage scrolls (Scroll: ... and Spell Notes: ...) now sit together in their own group. Don't want it? Untick Scrolls under Groups shown on the Bags page.",
 }, "\n")
 
 local wbox

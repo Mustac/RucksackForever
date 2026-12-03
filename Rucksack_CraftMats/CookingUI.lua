@@ -15,6 +15,7 @@ local GREY, GOLD, GREEN, RED, ORANGE = "|cff999999", "|cffffd100", "|cff66dd66",
 local function D() return K.db end
 
 K.HELP = table.concat({
+  "Made by " .. GOLD .. "Pash0 Nightgale|r.",
   GOLD .. "My professions|r: the ones you've learned are found by themselves. Click an icon to see that profession. Right-click: Levelling or Off.",
   GOLD .. "Mark in bag|r, for the profession shown: " .. GOLD .. "My recipes|r (the ones you Pick), " .. GOLD .. "Levelling|r (every recipe that still gives you skill: orange, yellow, green) or " .. GOLD .. "Skill range|r (recipes from one skill to another, up to 300). Their materials get the profession's badge and go in the Materials group in your bag; the materials of parts you craft for them (bars, bolts of cloth) too. An empty Materials group isn't shown.",
   GOLD .. "The badge|r only tells you what an item is for: it can still be sold or deleted. Its tooltip lists the recipes in your choice that use it.",

@@ -1,3 +1,18 @@
+# Rucksack 1.9.20
+
+### New
+- **CraftMats is now on for everyone.** Made by **Pash0 Nightgale**. It knows your professions and shows which items in your bag you need for them: those items get a small round badge of the profession (a pot for Cooking, an anvil for Blacksmithing...) and sit together in a **Materials** group.
+  - Hover an item with a badge to see which recipes use it.
+  - **Shift+K** opens its page. For each profession you choose what counts: **Levelling** (recipes that still give you skill, the start), **My recipes** (only the ones you pick) or a **skill range** (for example 150 to 200).
+  - Things you craft for a recipe count too: if a recipe needs a bolt of cloth, the cloth gets the badge.
+  - The badge only tells you what an item is for. It never stops you from selling or deleting it.
+  - Open each profession window once, so it can read your recipes.
+  - Don't want it? Untick CraftMats in Settings > Modules.
+- **Lock more things:** middle-click now also locks recipes and materials (cloth, ore, herbs, gems...), not only gear and tools.
+- **Scrolls group:** mage scrolls (Scroll: ... and Spell Notes: ...) now sit together in their own group. Don't want it? Untick Scrolls under Groups shown on the Bags page.
+
+Feedback, ideas, bugs: write to me on the website, [rucksackforever.duckdns.org](https://rucksackforever.duckdns.org/).
+
 # Rucksack 1.9.19
 
 ### New

@@ -104,6 +104,7 @@ B.CATS = {
   -- (19 Nov) food and water are in Consumables now, with the potions: one group, it doesn't split
   { key = "consumable", name = "Consumables", color = { 0.69, 0.48, 0.88 } },
   { key = "restock", name = "Restock", color = { 0.4, 0.8, 0.85 } }, -- (1.8.2: what's on your Restock list)
+  { key = "scrolls", name = "Scrolls", color = { 0.62, 0.78, 1 } }, -- (3 Dec: "Scroll: ..." / "Spell Notes: ...")
   { key = "trade", name = "Trade goods", color = { 0.55, 0.7, 0.45 } },
   { key = "quest", name = "Quest", color = { 1, 0.89, 0.36 } },
   { key = "other", name = "Everything else", color = { 0.6, 0.6, 0.6 } },
@@ -303,8 +304,13 @@ function B.Category(id, link, bag, slot, noYours)
   -- unticked, those items stay in the groups they'd be in anyway)
   if DB and DB.cats and DB.cats.restock ~= false and B.Restock and B.Restock.Wants and DB.restock and B.Restock.Wants(id) then return "restock" end
   local _, _, _, _, _, classID = instant(id)
-  local _, _, _, _, _, _, _, _, _, _, _, c2 = ns.GetInfo(link or id)
+  local iname, _, _, _, _, _, _, _, _, _, _, c2 = ns.GetInfo(link or id)
   classID = classID or c2
+  -- (3 Dec) he: "we can enable scrolls as separate category, by default is turned on if there are scrolls they
+  -- go there, we can disable that in settings of bag": the mage scrolls ("Scroll: ..." and "Spell Notes: ...",
+  -- read or not) have their own group; unticked on the Bags page they go where they'd go anyway
+  if classID ~= 12 and DB and DB.cats and DB.cats.scrolls ~= false and type(iname) == "string"
+    and (iname:find("^Scroll: ") or iname:find("^Spell Notes: ")) then return "scrolls" end
   -- quest: quest items, and what a quest or the Faire still needs
   if classID == 12 then return "quest" end
   if ns.Has("del") and ns.Del and ns.Del.QuestNeed then

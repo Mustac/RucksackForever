@@ -84,12 +84,26 @@ local function hookBags()
     table.insert(B.CATS, at, { key = "craftmats", name = "Materials", color = { 0.95, 0.75, 0.35 } })
     if B.RebuildCats then B.RebuildCats() end
   end
+  -- (2 Dec) he: "turn on automaticaly category materials": the group is switched on once for everyone (even
+  -- where its tick on the Bags page was off); after that the tick decides
+  local switched = false
+  local function switchOn()
+    local db = B.db
+    if db and not db.craftmatsOn then
+      db.craftmatsOn = true
+      if db.cats then db.cats.craftmats = nil end
+    end
+    switched = db and true or false
+  end
+  switchOn()
   -- which group: what Rucksack says, unless it's a cooking material it put in Trade goods, Everything
   -- else, or (raw fish) Consumables
   local category = B.Category
   B.Category = function(id, link, bag, slot, noYours)
+    if not switched then switchOn() end -- (the bag's settings may load after this)
     local cat = category(id, link, bag, slot, noYours)
-    if (cat == "trade" or cat == "other" or cat == "consumable") and K.MarkOf(id) then
+    -- (2 Dec) also out of New and Restock, so every marked material sits in Materials
+    if (cat == "trade" or cat == "other" or cat == "consumable" or cat == "new" or cat == "restock") and K.MarkOf(id) then
       local db = B.db
       if not (db and db.cats and db.cats.craftmats == false) then return "craftmats" end
     end

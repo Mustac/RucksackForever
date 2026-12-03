@@ -128,7 +128,7 @@ local function coverTip(self)
   end
   GameTooltip:AddLine(" ")
   if self.kind == "lock" then
-    GameTooltip:AddLine("|cffffd100Locked|r: it can only be equipped. Middle-click it to unlock it.", 1, 1, 1, true)
+    GameTooltip:AddLine("|cffffd100Locked|r: it's never sold, deleted, banked, mailed or traded. Middle-click it to unlock it.", 1, 1, 1, true)
     GameTooltip:Show()
     return
   end
