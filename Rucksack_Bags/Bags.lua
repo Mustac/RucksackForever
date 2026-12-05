@@ -4812,7 +4812,17 @@ end)()
   end, function() if B.ItemBar and B.ItemBar.Open then B.ItemBar.Open() end end, "RucksackBagsTrackButton")
   -- (19 Nov, 21:31) he: "put add track bar right from haul and put boxes on top": Haul, Track, Restock,
   -- Hidden; the Boxes button goes into the header, left of Your characters
-  local list = { haul, track, B.restockBtn, hiddenBtn, B.autoBtn } -- (28 Nov: Auto sort is back, he wants it)
+  -- (5 Dec) he: "we will add it to rucksack as module, a button to open it": Quests, the quest log clean-up
+  local quests = iconButton(tools, 30, "quests", "Quests", function()
+    if not ns.Has("quests") then return "Clean up your quest log. Turn Quests on on Rucksack's Modules page." end
+    return "Click: open or close the Quests window. Pick grey and green quests (or tick them yourself) and abandon them in one go."
+  end, function()
+    -- (5 Dec) its own window now. Turned on but not loaded: new files need a full game restart, /reload isn't enough
+    if ns.Has("quests") and ns.Quests and ns.Quests.Toggle then ns.Quests.Toggle()
+    elseif ns.ModuleWanted("quests") then Print("Quests isn't loaded yet: close the game and start it again once (new files don't load with /reload).")
+    else Rucksack_Open("general") end
+  end, "RucksackBagsQuestsButton")
+  local list = { haul, track, B.restockBtn, hiddenBtn, B.autoBtn, quests } -- (28 Nov: Auto sort is back, he wants it)
   B.sideBtn:SetParent(f)
   B.sideBtn:SetScale(S)
   B.sideBtn:ClearAllPoints()

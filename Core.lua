@@ -17,6 +17,7 @@ ns.MODULES = {
   { key = "bags", folder = "Rucksack_Bags", name = "Bags", what = "your bag: groups, sell, delete and bank windows" },
   { key = "haul", folder = "Rucksack_Haul", name = "Haul", what = "what your loot is worth, per hour" }, -- (19 Nov)
   { key = "cook", folder = "Rucksack_CraftMats", name = "CraftMats", what = "your professions: materials marked, recipes" }, -- (29 Nov)
+  { key = "quests", folder = "Rucksack_Quests", name = "Quests", what = "clean up your quest log: grey and green quests" }, -- (5 Dec)
 }
 ns.loaded = {}   -- key -> true once that module's files ran
 function ns.Has(key) return ns.loaded[key] and true or false end
@@ -504,6 +505,7 @@ _G["BINDING_NAME_CLICK EatDrinkButton:LeftButton"] = "Rations: eat and drink"
 _G["BINDING_NAME_CLICK RucksackFoodButton:LeftButton"] = "Rations: food only"
 _G["BINDING_NAME_CLICK RucksackDrinkButton:LeftButton"] = "Rations: water only"
 _G["BINDING_NAME_CLICK RucksackHealPotButton:LeftButton"] = "Rations: best healing potion"
+BINDING_NAME_RUCKSACK_QUESTS = "Open Quests" -- (5 Dec)
 _G["BINDING_NAME_CLICK RucksackManaPotButton:LeftButton"] = "Rations: best mana potion"
 BINDING_NAME_RUCKSACK_CRAFTMATS = "Open CraftMats" -- (29 Nov; Shift+K to start)
 

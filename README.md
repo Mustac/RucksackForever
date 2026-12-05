@@ -14,7 +14,7 @@ Everything is in one window (`/ruck`), with a small on-screen Pocket that shows 
 
 ## Modules: only load what you use
 
-Rucksack loads only the parts you turn on in **Settings > Modules**. **Bags** is the bag itself, with selling, deleting and the bank built in (it starts on). **Rations**, **Darkmoon Faire**, **Scrolls**, **Haul** and **CraftMats** are extras. Click the cards you want, then **Apply**. New ones load right away; ones you turned off stop after a reload, and then they use no memory and do nothing. Each character has its own choice, **Scrolls turns itself on for mages only**.
+Rucksack loads only the parts you turn on in **Settings > Modules**. **Bags** is the bag itself, with selling, deleting and the bank built in (it starts on). **Rations**, **Darkmoon Faire**, **Scrolls**, **Haul**, **CraftMats** and **Quests** are extras. Click the cards you want, then **Apply**. New ones load right away; ones you turned off stop after a reload, and then they use no memory and do nothing. Each character has its own choice, **Scrolls turns itself on for mages only**.
 
 ## Rations: eat and drink with one click
 
@@ -110,6 +110,15 @@ Made by **Pash0 Nightgale**.
 *   **Crafted parts too:** when a recipe needs something you craft (a bar, a bolt of cloth), its materials are marked as well.
 *   **In your bag:** marked materials get their profession's round badge and go in the **Materials** group, which isn't shown while it's empty. The badge only tells you what an item is for: it can still be sold or deleted. Its tooltip lists the recipes that use it.
 *   Recipes are read when you open a profession's window (open each one once). Click a recipe for what it needs and Make it.
+
+## Quests: clean up your quest log
+
+Idea by **Glorious Gorostas**.
+
+- Your quests by zone: the zone, then its quests under it, each with a tick. It has its own window: open it with the quest button under Rucksack's icon in your bag (or a key in Key Bindings).
+- **Grey** and **Green**: show one or both (with how many you have); nothing ticked shows every quest.
+- Click a quest to tick it, click a zone to tick all of its quests, or **Select all** / **Select none**.
+- **Abandon** first lists the quests and the items that go with them (the quest items the game would destroy), and asks.
 
 ## Home, Pocket and Guide
 

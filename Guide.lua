@@ -179,6 +179,17 @@ ns.GUIDE = {
     Y .. "In your bag" .. R .. ": a marked material gets its profession's round badge and goes in the " .. Y .. "Materials" .. R .. " group. With nothing marked in your bags, the group isn't shown. The badge only tells you what it's for: the item can still be sold or deleted. Its tooltip lists the recipes in your choice that use it.",
   }, "\n") },
 
+  { key = "quests", title = "|cffffd100Quests|r  ·  clean up your quest log", text = table.concat({
+    "The Quests window (the quest button under Rucksack's icon in your bag, or a key you set in the game's Key Bindings under Rucksack) shows your quests by zone: the zone, then its quests under it, each with a tick. The colour is the game's: " .. Y .. "grey" .. R .. " is too low to give much experience, " .. Y .. "green" .. R .. " is easy for your level.",
+    "",
+    Y .. "Grey and Green" .. R .. ": tick one or both to show only those (the number next to each says how many you have). Nothing ticked: every quest is shown.",
+    Y .. "Ticking" .. R .. ": click a quest to tick it, or click a zone to tick all of its quests. " .. Y .. "Select all" .. R .. " ticks everything in the list, " .. Y .. "Select none" .. R .. " clears it.",
+    Y .. "Abandon" .. R .. ": first it shows the quests that go and the items that go with them (quest items in your bags, the ones the game itself would destroy), and asks. Only then are they abandoned.",
+    "Zones you folded up in the quest log are listed too: Rucksack opens them for a moment to read them and folds them again.",
+    "",
+    "Idea by " .. Y .. "Glorious Gorostas" .. R .. ".",
+  }, "\n") },
+
   { key = "general", title = "|cffffd100Settings and commands|r", text = table.concat({
     Y .. "Minimap button" .. R .. ": left-click opens Rucksack, right-click shows or hides the Pocket, drag moves it around the minimap.",
     Y .. "Open clams and pouches by itself" .. R .. " (Settings, on unless you switch it off): things that say Right Click to Open and open at once are opened as soon as they're in your bags, one at a time. Clean-up never sells or throws them away while they wait. Not locked boxes, not in a fight, never at a vendor, bank, mailbox, trade or auction house. With full bags it waits for a free slot: Clean-up makes room the usual way, then the rest is opened.",

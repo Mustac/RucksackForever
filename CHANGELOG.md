@@ -1,3 +1,16 @@
+# Rucksack 1.9.23
+
+### New
+- **Quests**, to clean up your quest log. It has its own window: open it with the quest button under Rucksack's icon in your bag (or set a key for it in Key Bindings).
+  - Your quests by zone, each with a tick. Show only **Grey** or **Green** ones (or both), with how many you have.
+  - Click quests to tick them, click a zone for all of its quests, or **Select all**.
+  - **Abandon** shows the quests and the items that go with them first (as icons, like in your bag), and asks.
+  - Don't want it? Untick Quests in Settings > Modules.
+
+Idea by **Glorious Gorostas**, a feral druid. Cats bring home dead mice, he brought home grey quests. Thanks, Gorostas!
+
+Feedback, ideas, bugs: write to me on the website, [rucksackforever.duckdns.org](https://rucksackforever.duckdns.org/).
+
 # Rucksack 1.9.22
 
 ### Changed

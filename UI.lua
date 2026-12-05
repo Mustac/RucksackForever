@@ -600,6 +600,8 @@ do
       tip = "What you loot and what it's worth (auction house and vendor), gold per hour, each pull, and your past runs day by day. Start a run with the Haul button under Rucksack's icon in your bag. Sort loot then sorts what you picked up: what a vendor pays more for goes on Sell, what's worth more at the auction house stays in its group." },
     cook = { icon = "Interface\\Icons\\INV_Misc_Note_01",
       tip = "CraftMats, made by Pash0 Nightgale: for each profession, mark the materials of the recipes you pick, of every recipe that still gives you skill, or of a skill range (and of the parts you craft for them). They get the profession's badge in your bag and go in a Materials group. Recipes for every profession and what you can make now. Shift+K opens it." },
+    quests = { icon = "Interface\\Icons\\INV_Misc_Book_08",
+      tip = "Clean up your quest log: your quests by zone, grey and green ones picked in one click (or tick them yourself), and abandoned in one go. Before anything goes, it shows the quests and the items that go with them." },
     bags = { icon = "Interface\\Icons\\INV_Misc_Bag_08",
       tip = "Rucksack's bag, instead of the game's bags: items in groups (weapons, armour, food, your own groups...), windows beside it for what's sold, thrown away or sent to the bank, and it keeps bag slots free for you. Your bank and your other characters too. Opens on B.\n\nTurn off other bag addons (Bagnon, Baganator...) while it's on." },
   }

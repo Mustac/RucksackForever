@@ -10,6 +10,11 @@ local ADDON, ns = ...
 -- just once". POPUPS = false: neither window below shows (and neither is marked as seen). When he asks
 -- for one: POPUPS = true, with a new WHATSNEW / SEEN and TEXT, so it shows once per account.
 local POPUPS = false
+-- (5 Dec) he: "turn module on and give message on screen but only one time, next time someone reload be
+-- sure message is not displayed ever again": the What's new window is on again, for Quests. It's marked
+-- seen the moment it shows (RucksackDB.whatsNew = SEEN), so a reload never brings it back. The 1.9
+-- bag-addon window stays off (its own switch below).
+local WHATSNEW_ON = true
 
 local OTHERS = { "Bagnon", "Baganator", "AdiBags", "ArkInventory", "BetterBags", "Combuctor", "Inventorian",
   "LiteBag", "Sorted", "OneBag3", "cargBags_Nivaya", "BaudBag", "TBag", "Bagshui" }
@@ -128,7 +133,7 @@ ev:SetScript("OnEvent", function(self, event, arg)
     self:UnregisterEvent("ADDON_LOADED")
     -- (Core.lua made RucksackDB already: ns.newInstall says whether it was empty)
     if ns.newInstall then RucksackDB.bagAddonNews = true return end
-    if RucksackDB.bagAddonNews or not POPUPS then return end
+    if RucksackDB.bagAddonNews or not POPUPS then return end -- (POPUPS stays false: this one is done)
     self:RegisterEvent("PLAYER_LOGIN")
   elseif event == "PLAYER_LOGIN" then
     C_Timer.After(12, function()
@@ -152,16 +157,17 @@ end)
 -- short what we did and new feature that is on now", then "popup in wow". Shown once per account per
 -- WHATSNEW (RucksackDB.whatsNew), 14 s after login, not in a fight, after the bag-addon message above
 -- when that one shows too. A new install never sees it. For the next release: change WHATSNEW and TEXT.
-local WHATSNEW = "1.9.21"
-local SEEN = "1.9.21" -- (what's stored as seen; raised when the text changes, so it shows once more)
+local WHATSNEW = "1.9.23"
+local SEEN = "1.9.23" -- (what's stored as seen; raised when the text changes, so it shows once more)
 local G, W = "|cffffd100", "|r"
 local TEXT = table.concat({
-  G .. "Potion buttons:" .. W .. " beside the eat button there's now a " .. G .. "Heal" .. W .. " and a " .. G .. "Mana" .. W .. " button. They drink your best healing and mana potion, and they work in a fight.",
-  "- The macros " .. G .. "HealPot" .. W .. " and " .. G .. "ManaPot" .. W .. " do the same. They're shared by all your characters and kept up to date, like EatDrink.",
-  "- When your best potion is down to its last one, the next best is used after it, so you don't run dry in the middle of a fight.",
-  "- Rejuvenation potions count as healing potions. Warriors and rogues get no Mana button.",
-  "- Shift-drag a button to move it, each one on its own. Put back (Rations page) sets them beside the eat button again.",
-  "- Don't want the buttons? Untick Potion buttons on the Rations page (the macros still work).",
+  G .. "New: Quests" .. W .. ", to clean up your quest log. It has its own window: open it with the quest button under Rucksack's icon in your bag.",
+  "- Your quests by zone, each with a tick. Show only " .. G .. "Grey" .. W .. " or " .. G .. "Green" .. W .. " ones (or both), with how many you have.",
+  "- Click quests to tick them, click a zone for all of its quests, or " .. G .. "Select all" .. W .. ".",
+  "- " .. G .. "Abandon" .. W .. " shows the quests and the items that go with them first, and asks.",
+  "- Don't want it? Untick Quests in Settings > Modules.",
+  "",
+  "Idea by " .. G .. "Glorious Gorostas" .. W .. ", a feral druid. Cats bring home dead mice, he brought home grey quests. Thanks, Gorostas!",
 }, "\n")
 
 local wbox
@@ -245,7 +251,7 @@ local wwait
 local wev = CreateFrame("Frame")
 wev:RegisterEvent("ADDON_LOADED")
 local function tryWhatsNew()
-  if RucksackDB.whatsNew == SEEN or not POPUPS then return end
+  if RucksackDB.whatsNew == SEEN or not WHATSNEW_ON then return end
   if InCombatLockdown() then wwait = true wev:RegisterEvent("PLAYER_REGEN_ENABLED") return end
   local other = rawget(_G, "RucksackNews")
   if other and other:IsShown() then -- (the bag-addon message first; this one after it's closed)
@@ -259,7 +265,7 @@ wev:SetScript("OnEvent", function(self, event, arg)
     if arg ~= ADDON then return end
     self:UnregisterEvent("ADDON_LOADED")
     if ns.newInstall then RucksackDB.whatsNew = SEEN return end
-    if RucksackDB.whatsNew == SEEN or not POPUPS then return end
+    if RucksackDB.whatsNew == SEEN or not WHATSNEW_ON then return end
     self:RegisterEvent("PLAYER_LOGIN")
   elseif event == "PLAYER_LOGIN" then
     C_Timer.After(14, tryWhatsNew)
