@@ -266,8 +266,8 @@ do
   end
   p:Add(useRow)
   y = y - 34
-  TipText(p, 0, y, "GameFontNormal", "Food and water in your bags",
-    "Everything Rations found in your bags, strongest first. Click one to set it to \"Use this first\" or \"Never use this\". The tag on the right says if it's skipped or deleted, and why.")
+  TipText(p, 0, y, "GameFontNormal", "Food, water and potions in your bags",
+    "Everything Rations found in your bags, strongest first. Click food or water to set it to \"Use this first\" or \"Never use this\". The tag on the right says if it's skipped or deleted, and why.\n\nPotions come last, highest level first: the Heal and Mana buttons (and HealPot, ManaPot) use the first one you can drink.")
   Text(p, 230, y, "GameFontDisableSmall", 300):SetText("click one: use it first, or never")
   local list = List(p, y - 18)
   p.updates[#p.updates + 1] = function()
@@ -303,7 +303,19 @@ do
       entries[#entries + 1] = { key = "food:" .. e.id, icon = ns.GetIcon(e.id), text = ns.NameOf(e.id, e.fd.link) .. "  |cff999999x" .. (ns.GetCount(e.id) or 0) .. "|r",
         tag = tag, itemID = e.id, dim = not e.fd.usable }
     end
-    list:Set(entries, "No food or water in your bags.")
+    -- (7 Dec) the potions Rations found, highest level first, so you can see what Heal and Mana will drink
+    local P = ns.Eat.Pot
+    if P and P.all then
+      for _, e in ipairs(P.all) do
+        local tag
+        if e.why then tag = "|cff777777" .. e.why .. "|r"
+        elseif e.id == P.list[e.kind][1] then tag = "|cffffd100" .. (e.kind == "heal" and "heal next" or "mana next") .. "|r"
+        else tag = e.kind == "heal" and "|cff66dd66healing|r" or "|cff66aaffmana|r" end
+        entries[#entries + 1] = { key = "eat", icon = ns.GetIcon(e.id), text = ns.NameOf(e.id) .. "  |cff999999x" .. (ns.GetCount(e.id) or 0) .. "|r",
+          tag = tag, itemID = e.id, dim = e.why and true or false }
+      end
+    end
+    list:Set(entries, "No food, water or potions in your bags.")
   end
 end
 

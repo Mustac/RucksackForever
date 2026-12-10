@@ -191,6 +191,7 @@ ns.GUIDE = {
   }, "\n") },
 
   { key = "general", title = "|cffffd100Settings and commands|r", text = table.concat({
+    Y .. "Search settings" .. R .. ": the box at the top left of the window. Type a word (sell, potion, bank...) and every setting about it shows up, from every page; click one to go there (it flashes gold). Enter opens the first, Escape clears.",
     Y .. "Minimap button" .. R .. ": left-click opens Rucksack, right-click shows or hides the Pocket, drag moves it around the minimap.",
     Y .. "Open clams and pouches by itself" .. R .. " (Settings, on unless you switch it off): things that say Right Click to Open and open at once are opened as soon as they're in your bags, one at a time. Clean-up never sells or throws them away while they wait. Not locked boxes, not in a fight, never at a vendor, bank, mailbox, trade or auction house. With full bags it waits for a free slot: Clean-up makes room the usual way, then the rest is opened.",
     Y .. "Tell me when a new version is out" .. R .. " (Settings, on): when you log in, chat says so if a newer Rucksack is out. Rucksack learns it from other players who use it, in your guild and your groups; nobody sees those messages.",

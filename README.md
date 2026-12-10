@@ -28,7 +28,7 @@ Rucksack loads only the parts you turn on in **Settings > Modules**. **Bags** is
 - **Buff food in one click:** a small "Buff" strip on top of the eat button (green when on, red when off), and a tick on the Pocket's food, switch it on or off. **Remind me when I'm not Well Fed:** a big alert (untick under it to turn buff food off), or off.
 - Set any food to "Use this first" or "Never use this".
 - Three macros shared by all your characters, kept up to date: **EatDrink**, **Eat** and **Drink**. Drag them onto your bars straight from the Rations page; **Create macros** makes any that are missing.
-- **Potions:** a **Heal** and a **Mana** button beside the eat button drink your best healing and mana potion, in a fight too (no Mana button for warriors and rogues). The **HealPot** and **ManaPot** macros do the same and stay up to date. When your best potion is down to its last one, the next best is used after it. Shift-drag a button to move it on its own.
+- **Potions:** a **Heal** and a **Mana** button beside the eat button drink your best healing and mana potion (the highest level you can use), in a fight too (no Mana button for warriors and rogues). The **HealPot** and **ManaPot** macros do the same and stay up to date. When your best potion is down to its last one, the next best is used after it. Shift-drag a button to move it on its own.
 - Right-click the eat button: the Rations page.
 
 ## Selling and deleting: free bag slots, always
@@ -130,6 +130,7 @@ Idea by **Glorious Gorostas**.
 ## Commands
 
 - `/ruck` or `/rucksack`: open the window. Everything else is in there.
+- **Search settings**: the box at the top left of the window finds every setting about a word (sell, potion, bank...) on every page; click one to go there.
 
 ## Install
 

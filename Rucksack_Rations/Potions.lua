@@ -33,11 +33,28 @@ local function wrongZone(name)
   return false
 end
 
+-- (7 Dec) he: "not detecting hp and mp potions, it should be from highest to lowest lvl". The game's own
+-- potions are known by number, so they're found even while their tooltip isn't loaded yet (that's when
+-- they were missed); anything else is still read from its tooltip.
+local KNOWN = {
+  [118] = { "heal", 80 }, [858] = { "heal", 160 }, [4596] = { "heal", 160 }, [929] = { "heal", 320 },
+  [1710] = { "heal", 520 }, [3928] = { "heal", 800 }, [18839] = { "heal", 800 }, [13446] = { "heal", 1400 },
+  [2456] = { "heal", 120 }, [18253] = { "heal", 1600 }, -- (rejuvenation: health and mana, counted as healing)
+  [2455] = { "mana", 160 }, [3385] = { "mana", 320 }, [3827] = { "mana", 520 }, [6149] = { "mana", 800 },
+  [18841] = { "mana", 800 }, [13443] = { "mana", 1200 }, [13444] = { "mana", 1800 },
+}
+P.KNOWN = KNOWN
+
 -- what a potion restores: "Use: Restores 455 to 585 health." -> heal, 520. Rejuvenation potions
 -- ("health and mana") count as healing potions. Healthstones, bandages, food: not potions.
 local function readPotion(id, bag, slot)
   local k = P.known[id]
   if k ~= nil then return k end
+  if KNOWN[id] then
+    k = { kind = KNOWN[id][1], value = KNOWN[id][2] }
+    P.known[id] = k
+    return k
+  end
   local name = ns.NameOf(id)
   if type(name) ~= "string" or name == "" then return nil end -- (not loaded yet: look again later)
   if not (name:find("Potion", 1, true) or name:find("Draught", 1, true)) then P.known[id] = false return false end
@@ -60,34 +77,64 @@ local function hasMana()
 end
 P.HasMana = hasMana
 
--- the strongest potions you can drink, best first
+-- the potions you can drink, highest level first (then the strongest); P.all has every potion in your
+-- bags for the Rations page, with why one is skipped
+P.all = {}
+local retries = 0
 function P.Pick()
   local found = { heal = {}, mana = {} }
-  local seen, value = {}, {}
+  local seen, value, req, all, rejuv = {}, {}, {}, {}, {}
   local level = UnitLevel("player") or 1
+  local unread = false
   for bag = 0, ns.NUM_BAGS + 1 do
     for slot = 1, (ns.GetNumSlots(bag) or 0) do
       local id = ns.SlotInfo(bag, slot)
       if id and not seen[id] then
         seen[id] = true
         local k = readPotion(id, bag, slot)
-        local minLevel = k and select(5, ns.GetInfo(id))
-        if k and not (minLevel and minLevel > level) and not (DB.never and DB.never[id])
-          and not wrongZone(ns.NameOf(id) or "") then
-          local t = found[k.kind]
-          t[#t + 1] = id
-          value[id] = k.value
+        if k == nil then unread = true end
+        if k then
+          local minLevel = select(5, ns.GetInfo(id)) or 0
+          value[id], req[id] = k.value, minLevel
+          rejuv[id] = (ns.NameOf(id) or ""):find("Rejuvenation", 1, true) and true or false
+          local why
+          if minLevel > level then why = "level " .. minLevel
+          elseif DB.never and DB.never[id] then why = "never"
+          elseif wrongZone(ns.NameOf(id) or "") then why = "battleground only" end
+          all[#all + 1] = { id = id, kind = k.kind, why = why }
+          if not why then local t = found[k.kind] t[#t + 1] = id end
         end
       end
     end
   end
+  local function better(x, y)
+    -- (rejuvenation potions are rare and pricey: used only after the plain healing potions)
+    if rejuv[x] ~= rejuv[y] then return not rejuv[x] end
+    if req[x] ~= req[y] then return req[x] > req[y] end
+    if value[x] ~= value[y] then return value[x] > value[y] end
+    return x > y
+  end
   for kind, t in pairs(found) do
-    table.sort(t, function(x, y)
-      if value[x] ~= value[y] then return value[x] > value[y] end
-      return x > y
-    end)
+    table.sort(t, better)
     for i = #t, 4, -1 do t[i] = nil end
     P.list[kind] = t
+  end
+  table.sort(all, function(a, b)
+    if a.kind ~= b.kind then return a.kind == "heal" end
+    return better(a.id, b.id)
+  end)
+  P.all = all
+  -- (the Rations page lists them: tell it when what's found changed)
+  local sig = {}
+  for _, e in ipairs(all) do sig[#sig + 1] = e.id .. (e.why or "") .. ":" .. (ns.GetCount(e.id) or 0) end
+  sig = table.concat(sig, ",") .. "|" .. table.concat(P.list.heal, ",") .. "|" .. table.concat(P.list.mana, ",")
+  if sig ~= P.sig then P.sig = sig if ns.Changed then ns.Changed() end end
+  -- something in the bags wasn't readable yet (just looted, tooltip not loaded): look again shortly
+  if unread and retries < 5 then
+    retries = retries + 1
+    C_Timer.After(1.5, function() if not InCombatLockdown() then P.Update(false) end end)
+  elseif not unread then
+    retries = 0
   end
   return P.list
 end

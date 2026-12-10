@@ -1,3 +1,14 @@
+# Rucksack 1.9.24
+
+### New
+- **Search settings:** a search box at the top left of Rucksack's window. Type a word (sell, potion, bank...) and every setting about it shows up, from every page. Click one to go there, it flashes gold. Enter opens the first one.
+
+### Fixed
+- **Potion buttons** now find your healing and mana potions, also ones the game hasn't loaded yet. The best one goes first: the highest level you can use, Rejuvenation potions last. The Rations page lists your potions too, and says why one isn't used (your level, or battlegrounds only).
+- **Always delete on grey items:** some grey items (like a grey cloak when you wear no cloak) were never thrown away, even with full bags. Now they go like everything else on your list.
+
+Feedback, ideas, bugs: write to me on the website, [rucksackforever.duckdns.org](https://rucksackforever.duckdns.org/).
+
 # Rucksack 1.9.23
 
 ### New

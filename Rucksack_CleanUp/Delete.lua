@@ -587,7 +587,10 @@ end
 -- (1.7.4) grey items are on the list already (they go by themselves): not added, only un-kept
 function Del.IsGrey(id, link) return ns.QualityOf(id, link) == 0 end
 function Del.Add(id, link)
-  if Del.IsGrey(id, link) then
+  -- (10 Dec) his wife's Always didn't work: a grey item the rules keep (a grey cloak with no cloak on, or
+  -- better than what you wear) was told "goes by itself" but never went. Now only skipped when it really does.
+  DB.keep[id] = nil
+  if Del.IsGrey(id, link) and byRule(id) then
     DB.keep[id], DB.sell[id] = nil, nil
     Refresh()
     Del.CheckNow()

@@ -2,7 +2,7 @@
 ## Title: |cffc8a165Ruck|r|cffffd100sack|r: |cffffd100Quests|r
 ## Notes: Part of Rucksack: clean up your quest log. Pick grey and green quests by zone, see which items go with them, and abandon them in one go. Turn it on or off in Rucksack's Settings > Modules.
 ## Author: Marijan
-## Version: 1.9.23
+## Version: 1.9.24
 ## Dependencies: Rucksack
 ## LoadOnDemand: 1
 ## SavedVariables: RucksackQuestsDB

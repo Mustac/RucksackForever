@@ -54,7 +54,11 @@ right:SetBackdropBorderColor(0.5, 0.5, 0.5)
 ---------------------------------------------------------------------------
 -- small widgets
 ---------------------------------------------------------------------------
+-- (7 Dec) every setting with a name and an explanation goes in ns.SEARCH (frame -> { title, text }),
+-- for the search box at the top of the window (Search.lua)
+ns.SEARCH = ns.SEARCH or {}
 local function tip(frame, title, text)
+  if type(title) == "string" then ns.SEARCH[frame] = { title = title, text = type(text) == "string" and text or nil } end
   frame:HookScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine(title)
@@ -71,6 +75,7 @@ local function HoverLabel(owner, fs, title, text)
   h:SetPoint("TOPLEFT", fs, "TOPLEFT", -3, 4)
   h:SetPoint("BOTTOMRIGHT", fs, "BOTTOMRIGHT", 3, -4)
   h:EnableMouse(true)
+  if type(title) == "string" then ns.SEARCH[h] = { title = title, text = text } end
   h:SetScript("OnEnter", function(self)
     self.r, self.g, self.b = fs:GetTextColor()
     fs:SetTextColor(1, 0.82, 0)
@@ -113,7 +118,7 @@ local function Check(parent, x, y, label, tipText, get, set, font)
   -- (10 Nov) the label counts as part of the box: hovering it explains, clicking it ticks
   cb:SetHitRectInsets(0, -math.min(420, (fs:GetStringWidth() or 0) + 6), 0, 0)
   cb:SetScript("OnClick", function(self) set(self:GetChecked() and true or false) end)
-  if tipText then tip(cb, label, tipText) end
+  if tipText then tip(cb, label, tipText) elseif type(label) == "string" then ns.SEARCH[cb] = { title = label } end
   cb.Update = function() cb:SetChecked(get() and true or false) end
   return cb
 end
