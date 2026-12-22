@@ -658,6 +658,27 @@ search:SetScript("OnTextChanged", function() B.Draw() end)
 local searchHint = search:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
 searchHint:SetPoint("LEFT", 2, 0)
 searchHint:SetText("Search")
+-- (11 Dec) an x on the right of the box clears the search (Esc in the box does too)
+function B.ClearX(box)
+  local x = CreateFrame("Button", nil, box)
+  x:SetSize(16, 16)
+  x:SetPoint("RIGHT", box, "RIGHT", -2, 0)
+  x:SetFrameLevel(box:GetFrameLevel() + 2)
+  x.t = x:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  x.t:SetPoint("CENTER", 0, 1)
+  x.t:SetText("x")
+  x.t:SetTextColor(0.6, 0.6, 0.6)
+  x:SetScript("OnEnter", function(self) self.t:SetTextColor(1, 0.82, 0)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP") GameTooltip:SetText("Clear the search") GameTooltip:Show() end)
+  x:SetScript("OnLeave", function(self) self.t:SetTextColor(0.6, 0.6, 0.6) GameTooltip:Hide() end)
+  x:SetScript("OnClick", function() box:SetText("") box:ClearFocus() end)
+  x:Hide()
+  if box.SetTextInsets then box:SetTextInsets(0, 16, 0, 0) end
+  box:HookScript("OnTextChanged", function(self) x:SetShown((self:GetText() or "") ~= "") end)
+  box.clearX = x
+  return x
+end
+B.ClearX(search)
 
 -- the item area and the footer; a line saying whose / which bank, when it isn't your bags
 local chips = CreateFrame("Frame", nil, f) -- (One grid had chips; One bag has none)
@@ -1242,13 +1263,19 @@ local function buildCells(v, text)
       items[#items + 1] = { id = id, count = c, ghost = true, icon = ns.GetIcon(id), quality = ns.QualityOf(id) }
     end
   end
-  -- hidden items stay out of the bag (a search still finds them)
+  -- hidden items stay out of the bag. (11 Dec, he: "why does the bag jump around when I am using
+  -- search, stop that": a search used to bring matching hidden items back into the bag, so every slot
+  -- after them moved at each letter. Now a match only lights up the Hidden button.)
   if DB.hidden and next(DB.hidden) then
     local keep = {}
+    if v == MAINVIEW then B.hiddenMatch = nil end
     for _, e in ipairs(items) do
-      if not DB.hidden[e.id] or (text ~= "" and (ns.NameOf(e.id, e.link) or ""):lower():find(text, 1, true)) then keep[#keep + 1] = e end
+      if not DB.hidden[e.id] then keep[#keep + 1] = e
+      elseif v == MAINVIEW and text ~= "" and (ns.NameOf(e.id, e.link) or ""):lower():find(text, 1, true) then B.hiddenMatch = true end
     end
     items = keep
+  elseif v == MAINVIEW then
+    B.hiddenMatch = nil
   end
   local byCat = {}
   local nextFood, nextDrink = ns.Eat and ns.Eat.food, ns.Eat and ns.Eat.drink
@@ -2468,6 +2495,7 @@ local function show(e, x, y, text, withDot)
     d.lockIcon:SetPoint("BOTTOMLEFT", 1, 1)
   end
   d.lockIcon:SetShown(e.locked and true or false)
+  if B.MailMark then B.MailMark(b, d, e) end -- (22 Dec: waiting in Rucksack Delivery)
   d.dim:SetShown(not matches(e, text))
   -- (1.9.1) in a special bag: its colour
   local sp = e.bag and B.SpecialOf and B.SpecialOf(e.bag)
@@ -2890,7 +2918,7 @@ hhelp:SetScript("OnEnter", function(self)
   GameTooltip:AddLine("Things you carry but never need to look at, like a Skinning Knife, a Mining Pick or your Hearthstone. They stay in your bags and still take a slot; the bag just doesn't show them.", 1, 1, 1, true)
   GameTooltip:AddLine(" ")
   GameTooltip:AddLine("Drop an item on the empty slot to hide it (all its stacks). Use hidden items from here as always. To see one in the bag again, drag it back onto the bag: a group's +, or the green + in One bag.", 0.7, 0.7, 0.7, true)
-  GameTooltip:AddLine("A search in the bag still finds them. Clean-up never sells or throws them away.", 0.7, 0.7, 0.7, true)
+  GameTooltip:AddLine("When a search in the bag matches one, the Hidden button lights up. Clean-up never sells or throws them away.", 0.7, 0.7, 0.7, true)
   GameTooltip:Show()
 end)
 hhelp:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -3083,7 +3111,7 @@ function B.Draw()
     if not ok and not B.sideError then B.sideError = err Print("Bags: the boxes couldn't be drawn fully (" .. tostring(err) .. "). Please tell the author.") end
   end
   drawHidden(text)
-  lightUp(hiddenBtn, hf:IsShown())
+  lightUp(hiddenBtn, hf:IsShown() or (text ~= "" and B.hiddenMatch))
   drawTop(st)
   B.curH = height
   body:SetSize(W, height)
@@ -3172,6 +3200,7 @@ vsearch:SetScript("OnTextChanged", function() B.DrawView() end)
 local vhint = vsearch:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
 vhint:SetPoint("LEFT", 2, 0)
 vhint:SetText("Search")
+B.ClearX(vsearch)
 vtitle:SetPoint("RIGHT", vsearch, "LEFT", -8, 0)
 local vbody = CreateFrame("Frame", nil, vf)
 vbody:SetPoint("TOPLEFT", 8, -HEAD)
@@ -4659,6 +4688,7 @@ end)()
     local sid, n, link = ns.SlotInfo(e.bag, e.slot)
     if sid ~= e.id then return false end
     if B.BankSlot and B.BankSlot(e.bag, e.slot) then return false end
+    if B.MailSlot and B.MailSlot(e.bag, e.slot) then return false end -- (22 Dec: waiting to be mailed)
     if e.locked or e.busy or (ns.ItemLocked and ns.ItemLocked(e.bag, e.slot, e.id)) then return false end -- (28 Nov: locked, never sold; busy: the game holds it)
     local yes, r = ns.VendorBetter(e.id, link or e.link, n)
     return yes, r
@@ -4702,7 +4732,8 @@ end)()
     for bag = 0, ns.LAST_BAG or 4 do
       for slot = 1, (ns.GetNumSlots(bag) or 0) do
         local i = C and C.GetContainerItemInfo and C.GetContainerItemInfo(bag, slot)
-        if i and i.itemID and not i.isBound and not i.isLocked and not (B.BankSlot and B.BankSlot(bag, slot)) then
+        if i and i.itemID and not i.isBound and not i.isLocked and not (B.BankSlot and B.BankSlot(bag, slot))
+          and not (B.MailSlot and B.MailSlot(bag, slot)) then
           local n = i.stackCount or 1
           local yes, r = ns.VendorBetter(i.itemID, i.hyperlink, n)
           if yes then
@@ -4822,7 +4853,14 @@ end)()
     elseif ns.ModuleWanted("quests") then Print("Quests isn't loaded yet: close the game and start it again once (new files don't load with /reload).")
     else Rucksack_Open("general") end
   end, "RucksackBagsQuestsButton")
-  local list = { haul, track, B.restockBtn, hiddenBtn, B.autoBtn, quests } -- (28 Nov: Auto sort is back, he wants it)
+  -- (22 Dec) Rucksack Delivery: a post bag you fill anywhere and send at a mailbox (Delivery.lua)
+  local mail = iconButton(tools, 30, "mail", "Rucksack Delivery", function()
+    local M = B.Mail
+    local n = M and #M.List() or 0
+    return (n > 0 and ("|cffffd100" .. n .. (n == 1 and " stack is" or " stacks are") .. " waiting" .. (M.To() ~= "" and (" for " .. M.To()) or "") .. ".|r\n") or "") ..
+      "Send things to a friend or another of your characters. Click: open the delivery bag, type a name and Alt + click items to put them in. Send it at a mailbox."
+  end, function() if B.Mail then B.Mail.Toggle() end end, "RucksackBagsMailButton")
+  local list = { haul, track, B.restockBtn, hiddenBtn, B.autoBtn, quests, mail } -- (28 Nov: Auto sort is back, he wants it)
   B.sideBtn:SetParent(f)
   B.sideBtn:SetScale(S)
   B.sideBtn:ClearAllPoints()
@@ -4838,6 +4876,7 @@ end)()
   function B.PaintTools()
     local H = ns.Haul
     lightUp(haul, H and H.Running and H.Running() and not (H.cur and H.cur.paused) or false)
+    lightUp(mail, B.Mail and B.Mail.Shown() or false)
   end
   local draw = B.Draw
   B.Draw = function(...)

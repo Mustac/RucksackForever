@@ -132,6 +132,7 @@ function Sell.Items()
       -- the mark is newer and only for this stack (he kept Healing Potions and marked 3 of them)
       local byHand = marked or (ns.Del.SlotJunk and ns.Del.SlotJunk(bag, slot, id))
       local toBank = id and ((ns.Bags and ns.Bags.BankSlot and ns.Bags.BankSlot(bag, slot, id)) -- (15 Nov: on its way to the bank)
+        or (ns.Bags and ns.Bags.MailSlot and ns.Bags.MailSlot(bag, slot, id)) -- (22 Dec: waiting to be mailed)
         or (ns.ItemLocked and ns.ItemLocked(bag, slot, id))) -- (28 Nov: a locked item is never sold)
       -- (19 Nov) "Always [ ] sell" unticked: only the stacks marked once are sold
       -- (19 Nov) "Once [ ] sell" unticked: the once-marked stacks stay, unless the vendor button asked for them
@@ -185,6 +186,7 @@ function Sell.WhyNot(id, link, bag, slot)
     return "the vendor wouldn't take it when Rucksack tried" .. (type(msg) == "string" and msg ~= "" and (" (the game said: " .. msg .. ")") or "") .. ". It's tried again after you log in again."
   end
   if bag and ns.Bags and ns.Bags.BankSlot and ns.Bags.BankSlot(bag, slot, id) then return "it's on its way to your bank." end
+  if bag and ns.Bags and ns.Bags.MailSlot and ns.Bags.MailSlot(bag, slot, id) then return "it's waiting in your Rucksack Delivery." end
   local byHand = bag and ((ns.Del.SlotSell and ns.Del.SlotSell(bag, slot, id)) or (ns.Del.SlotJunk and ns.Del.SlotJunk(bag, slot, id)))
   if DB.keep[id] and not byHand then return "it's set to Keep on the Clean-up page." end
   if ns.KeepItem(id) then

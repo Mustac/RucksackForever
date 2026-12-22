@@ -276,6 +276,7 @@ function ns.ToggleLock(bag, slot)
     local m = c[which]
     if m then m[bag .. ":" .. slot] = nil end
   end
+  if c.mail and c.mail.items then c.mail.items[key] = nil end -- (22 Dec: out of Rucksack Delivery too)
   ns.Print(name .. " is locked: it's never sold, deleted, banked, mailed or traded. Middle-click it again to unlock it.")
   if ns.Changed then ns.Changed() end
   return true
@@ -467,6 +468,9 @@ ev:SetScript("OnEvent", function(self, event, arg1)
     ns.newInstall = RucksackDB == nil -- (1.9: a first install doesn't get the "now a bag addon" message)
     RucksackDB = RucksackDB or {}
     ns.db = RucksackDB
+    -- (13 Dec) he: "turn on setting that automaticaly open boxes ... for everyone, do not give note": once per
+    -- account it's switched back on, even where it was unticked; after that the tick in Settings decides. No message.
+    if not ns.db.openOn then ns.db.openOn = true ns.db.autoOpen = nil end
     -- (1.7) settings from 1.x lived in this addon's saved file; the modules take them over the
     -- first time they load (after that they're saved in the module's own file)
     ns.legacy = { eat = RucksackEatDB, del = RucksackDeleteDB, faire = RucksackFaireDB, faireChar = RucksackFaireCharDB }

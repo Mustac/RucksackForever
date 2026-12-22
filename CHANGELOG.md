@@ -1,3 +1,22 @@
+# Rucksack 1.9.25
+
+### New
+- **Rucksack Delivery**, a post bag for sending things to a friend or another of your characters. Open it with the letter button in your bag.
+  - Type a name, or pick one of your characters or someone you sent to before.
+  - **Alt + click** items in your bag to put them in, or drop them on it. Click one in there to take it out.
+  - Fill it anywhere. The items stay in your bags with a small gold letter on them, and Rucksack doesn't sell, delete or bank them while they wait.
+  - At a mailbox, click **Send**. More than 12 stacks go in several letters. It never sends gold or COD.
+  - While it's closed, Alt + click sends to the bank like before.
+- **Search in the bag** has an x to clear it.
+
+### Changed
+- **Open clams and pouches by itself** is on for everyone again. Don't want it? Untick it in Settings and it stays off.
+
+### Fixed
+- The bag doesn't jump around while you search any more. If something you hid matches, the Hidden button lights up.
+
+The idea for Rucksack Delivery came from a player. Got one too? Write to me on the website, [rucksackforever.duckdns.org](https://rucksackforever.duckdns.org/).
+
 # Rucksack 1.9.24
 
 ### New

@@ -116,6 +116,7 @@ local function openable(bag, slot)
   end
   if not id or not lootable or slotLocked or gaveUp[id] then return nil end
   if ns.db.noOpen and ns.db.noOpen[id] then return nil end
+  if ns.Bags and ns.Bags.MailSlot and ns.Bags.MailSlot(bag, slot, id) then return nil end -- (22 Dec: waiting to be mailed)
   if hasCast(id) or isLocked(bag, slot) then return nil end
   return id, link
 end

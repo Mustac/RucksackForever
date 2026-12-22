@@ -53,6 +53,8 @@ B, the bag buttons, vendors, mail and trades open Rucksack's bag. Items work as 
 
 **The windows beside the bag:** **Always sell / delete** (every one of an item; two ticks next to its name choose whether they're sold, deleted or both), **Sell / delete once** (just that stack) and **Send to bank** (those stacks go into your bank when you open it). Drop an item on a window to put it there; **Alt + left-click** sends a stack to the bank, **Alt + right-click** takes an item out of any window. The **Boxes** button in the header hides or shows them (hidden, they still work: things are sold, deleted and banked as before); right-click it to move them to the next corner of the bag.
 
+**Rucksack Delivery:** the letter button in the bag opens a small post bag. Type a friend's or another character's name (or pick one), **Alt + click** items to put them in, and click **Send** at a mailbox. More than 12 stacks go in several letters by themselves. You can fill it anywhere: the items stay in your bags with a small letter on them and are never sold, deleted or banked while they wait. It never sends gold or COD.
+
 **Pick multiple:** click "Pick multiple" under Always, Once or Send to bank, click items in your bag (green border), then click the button again and they all go in that box. Escape cancels.
 
 **Auto sort button:** in the row under the bag. Off: nothing moves or re-sorts by itself; Tidy still sorts when clicked.

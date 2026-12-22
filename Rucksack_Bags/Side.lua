@@ -54,7 +54,13 @@ function B.BankSlot(bag, slot, id)
   if want ~= id then m[slotKey(bag, slot)] = nil return false end
   return true
 end
-function B.MarkBank(bag, slot, id) local m = bankMarks() if m and bag and slot then m[slotKey(bag, slot)] = id end end
+function B.MarkBank(bag, slot, id)
+  local m = bankMarks()
+  if m and bag and slot then
+    m[slotKey(bag, slot)] = id
+    if B.Mail then B.Mail.Remove(bag, slot, true) end -- (22 Dec: one or the other)
+  end
+end
 function B.UnmarkBank(bag, slot) local m = ns.char and ns.char.bankSlots if m and bag and slot then m[slotKey(bag, slot)] = nil end end
 local function anyBank()
   local m = ns.char and ns.char.bankSlots
@@ -474,6 +480,7 @@ drop = function(key)
   if not hasClean() then return end
   local wasBank = bag and B.BankSlot(bag, slot, id)
   if wasBank then B.UnmarkBank(bag, slot) end
+  if bag and B.Mail then B.Mail.Remove(bag, slot, true) end
   if ns.KeepItem(id, true) then
     local uses = ns.UsedFor(id, link)
     Print(name .. " is always kept" .. (uses[1] and (" (" .. uses[1] .. ")") or "") .. ".")
@@ -575,6 +582,7 @@ end
 function B.AltClick(e, button)
   if not e or e.empty or e.ghost or not e.id or not e.bag or not B.IS_BAG[e.bag] then return end
   if ns.CursorItem() == e.id then ClearCursor() end
+  if B.MailAlt and B.MailAlt(e, button) then return end -- (22 Dec: while Rucksack Delivery is open, Alt fills it)
   if button == "RightButton" then
     -- out of whichever box it's in, back where it was in the bag
     local _, count = ns.SlotInfo(e.bag, e.slot)
