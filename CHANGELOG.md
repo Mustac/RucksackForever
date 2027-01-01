@@ -1,3 +1,12 @@
+# Rucksack 1.9.27
+
+### Fixed
+- **Keyring:** the keys were drawn stretched and on top of each other. Now each key sits in its own slot.
+
+New in 1.9.26, in case you missed it: a **Keyring** button in your bag, and you can sell or delete the spare one when you have the same item twice and one is in an equipment set.
+
+Found something? Write to me on the website, [rucksackforever.duckdns.org](https://rucksackforever.duckdns.org/).
+
 # Rucksack 1.9.26
 
 ### New

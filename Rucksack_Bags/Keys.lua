@@ -85,6 +85,7 @@ local function place(i)
   if not ok or not b then b = CreateFrame("Button", name, home, "ContainerFrameItemButtonTemplate") end
   b:SetID(i)
   b:SetSize(CELL, CELL)
+  b:ClearAllPoints() -- (the game's slot comes hung on a corner of its own: both together stretch it)
   b:SetPoint("TOPLEFT", ((i - 1) % COLS) * PITCH, -math.floor((i - 1) / COLS) * PITCH)
   pcall(b.RegisterForClicks, b, "LeftButtonUp", "RightButtonUp")
   slots[i] = b
