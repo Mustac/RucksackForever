@@ -397,11 +397,12 @@ ns.keepers = {}
 -- (19 Nov) byHand: you put it to be sold or thrown away yourself; then the soft keepers (profession tools)
 -- don't stop it, only the hard ones (quest and Faire items, armour sets, Restock...)
 ns.softKeepers = ns.softKeepers or {}
-function ns.KeepItem(id, byHand)
+-- (1 Jan) bag, slot: only for a stack you picked by hand; the keepers can then tell that copy from the others
+function ns.KeepItem(id, byHand, bag, slot)
   if not id then return false end
   for _, fn in ipairs(ns.keepers) do
     local ok, keep = false, false
-    if not (byHand and ns.softKeepers[fn]) then ok, keep = pcall(fn, id) end
+    if not (byHand and ns.softKeepers[fn]) then ok, keep = pcall(fn, id, bag, slot) end
     if ok and keep then return true end
   end
   return false

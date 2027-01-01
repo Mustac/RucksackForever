@@ -241,7 +241,7 @@ end
 Del.ExtraShard = extraShard
 local function onList(id, bag, slot)
   if extraShard(id, bag) then return true end -- (18 Nov: a soul shard your full soul bag has no room for)
-  if ns.KeepItem(id) then return false end -- (Darkmoon turn-in items, scrolls... stay)
+  if ns.KeepItem(id, nil, bag and (Del.SlotSell(bag, slot, id) or Del.SlotJunk(bag, slot, id)) and bag or nil, slot) then return false end -- (Darkmoon turn-in items, scrolls... stay)
   if bag and ns.ItemLocked and ns.ItemLocked(bag, slot, id) then return false end -- (28 Nov: locked: only to be equipped)
   if bag and ns.Bags and ns.Bags.BankSlot and ns.Bags.BankSlot(bag, slot, id) then return false end -- (15 Nov: on its way to the bank)
   if bag and ns.Bags and ns.Bags.MailSlot and ns.Bags.MailSlot(bag, slot, id) then return false end -- (22 Dec: waiting to be mailed)
@@ -733,7 +733,7 @@ function Del.IsSell(id) return DB and DB.sell[id] and true or false end
 -- 1 = junk (your list or the rules: sold or thrown away), 2 = sell only, nil = neither
 -- (with a bag and slot it also knows a single stack marked for sale)
 function Del.JunkKind(id, bag, slot)
-  if not DB or ns.KeepItem(id) then return nil end
+  if not DB or ns.KeepItem(id, nil, bag and (Del.SlotSell(bag, slot, id) or Del.SlotJunk(bag, slot, id)) and bag or nil, slot) then return nil end
   if DB.sell[id] then return 2 end
   if Del.SlotSell(bag, slot, id) then return 2 end
   return onList(id, bag, slot) and 1 or nil
@@ -1123,7 +1123,7 @@ local function ShowAsk(id, link, which, uses)
   askWarn:SetText("")
   local n = count and (" " .. count) or ""
   btnAlways:SetText("Always delete"); btnYes:SetText("Delete" .. n); btnSell:SetText("Sell" .. n); btnNo:SetText("Cancel")
-  btnAlways:SetShown(not grey) btnYes:SetWidth(104)
+  btnAlways:SetShown(not grey and not (ns.Bags and ns.Bags.Sets and ns.Bags.Sets.Of(id))) btnYes:SetWidth(104)
   -- (15 Nov, later the same day) "only sell" is gone: Always delete / Delete N / Cancel. The Sell
   -- button stays in the code (old saves still have sell-only items) but is never shown.
   btnSell:Hide()
@@ -1189,7 +1189,8 @@ hooksecurefunc("StaticPopup_Show", function(which)
     return
   end
   local Sets = ns.Bags and ns.Bags.Sets
-  local inSet = Sets and Sets.Of and Sets.Of(id)
+  local hb, hs = Del.HeldSlot(id)
+  local inSet = Sets and Sets.Kept and Sets.Kept(id, hb, hs) -- (1 Jan: a spare copy may go)
   if inSet then
     StaticPopup_Hide(which)
     ClearCursor()

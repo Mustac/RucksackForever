@@ -470,7 +470,8 @@ drop = function(key)
   local bag, slot = heldSlot(id) -- (noted before the cursor lets go of it)
   local nb, nsl = B.LetGo and B.LetGo(id) -- (28 Nov: a split part lands in a free slot, and that one goes in the box)
   if nb then bag, slot = nb, nsl elseif not B.LetGo then ClearCursor() end
-  if B.Sets and B.Sets.Of(id) and B.SetRefuse then return B.SetRefuse(id, link) end -- (19 Nov: set items stay put)
+  if B.Sets and B.Sets.Kept(id, bag, slot) and B.SetRefuse then return B.SetRefuse(id, link) end -- (19 Nov: set items stay put)
+  if B.Sets and B.Sets.Of(id) and key == "always" then return B.SpareOnce(id, link) end -- (1 Jan: a spare copy goes one at a time)
   if bag and ns.ItemLocked and ns.ItemLocked(bag, slot, id) then return ns.LockRefuse(link, "it can't go in a box") end -- (28 Nov)
   local name = shown(id, link)
   if db.hidden and db.hidden[id] then db.hidden[id] = nil end
@@ -481,7 +482,7 @@ drop = function(key)
   local wasBank = bag and B.BankSlot(bag, slot, id)
   if wasBank then B.UnmarkBank(bag, slot) end
   if bag and B.Mail then B.Mail.Remove(bag, slot, true) end
-  if ns.KeepItem(id, true) then
+  if ns.KeepItem(id, true, bag, slot) then
     local uses = ns.UsedFor(id, link)
     Print(name .. " is always kept" .. (uses[1] and (" (" .. uses[1] .. ")") or "") .. ".")
     return B.Changed()
@@ -987,7 +988,7 @@ do
     local t = {}
     for bag in pairs(B.IS_BAG) do
       for slot = 1, (ns.GetNumSlots and ns.GetNumSlots(bag) or C_Container.GetContainerNumSlots(bag) or 0) do
-        if ns.SlotInfo(bag, slot) == it.id and not B.BankSlot(bag, slot, it.id)
+        if ns.SlotInfo(bag, slot) == it.id and not (B.Sets and B.Sets.Kept(it.id, bag, slot)) and not B.BankSlot(bag, slot, it.id)
           and not (ns.Del and ns.Del.SlotJunk and ns.Del.SlotJunk(bag, slot, it.id)) then
           t[#t + 1] = { bag, slot }
         end
@@ -1080,9 +1081,10 @@ do
   local function toggle(c)
     local e = c.e
     if not pick or not e or not e.id then return end
-    if B.Sets and B.Sets.Of(e.id) and B.SetRefuse then return B.SetRefuse(e.id, e.link) end
+    if B.Sets and B.Sets.Kept(e.id, e.bag, e.slot) and B.SetRefuse then return B.SetRefuse(e.id, e.link) end
+    if B.Sets and B.Sets.Of(e.id) and pick.key == "always" then return B.SpareOnce(e.id, e.link) end
     if ns.ItemLocked and ns.ItemLocked(e.bag, e.slot, e.id) then return ns.LockRefuse(e.link, "it can't go in a box") end
-    if pick.key ~= "bank" and ns.KeepItem(e.id, true) then
+    if pick.key ~= "bank" and ns.KeepItem(e.id, true, e.bag, e.slot) then
       return Print(shown(e.id, e.link) .. " is always kept: it can't go in \"" .. boxName(pick.key) .. "\".")
     end
     local k, all = cellKey(e)

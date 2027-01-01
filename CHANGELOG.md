@@ -1,3 +1,16 @@
+# Rucksack 1.9.26
+
+### New
+- **Keyring:** you can see your keys again. The new key button in your bag opens them in a small window. It shows up once you have a key. The game's own key button opens it too.
+
+### Changed
+- **Same item twice, and one is in an equipment set?** You can now sell, delete, mail or disenchant the spare one. The one in your set stays protected, with its red border. Rucksack never sells or deletes the spare by itself. If it can't tell which one belongs to the set, both stay protected.
+
+### Fixed
+- **Rucksack Delivery** works next to the addon Postal. Both use Alt + click, which could end in "the mailbox didn't answer". Tip: with Postal, stay on the Inbox page while you fill the delivery.
+
+Both the Keyring and the spare items came from your reports. Thanks! Found something? Write to me on the website, [rucksackforever.duckdns.org](https://rucksackforever.duckdns.org/).
+
 # Rucksack 1.9.25
 
 ### New

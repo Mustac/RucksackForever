@@ -293,7 +293,7 @@ end
 -- where Rucksack puts an item by itself (noYours) or with your choice (DB.assign: id -> group)
 function B.Category(id, link, bag, slot, noYours)
   -- (19 Nov) in one of your equipment sets: Armour sets (locked: never junk)
-  local inSet = B.Sets and B.Sets.Of(id)
+  local inSet = B.Sets and B.Sets.Kept(id, bag, slot) -- (1 Jan: a spare copy sits in its ordinary group)
   if inSet and B.Sets.Locked() then return "sets" end
   local jk = junkKind(id, bag, slot)
   if jk == 1 then return "junk" elseif jk == 2 then return "sell" end
@@ -1072,6 +1072,7 @@ local function paint(b, e, count)
   hideExtras(b)
   cooldown(b, e.bag, e.slot)
 end
+B.PaintItem = paint -- (1 Jan: the Keyring window uses it too)
 
 -- items you can only look at (another character, or the bank when you're not at it): plain buttons
 local function qColor(q)
@@ -1533,7 +1534,7 @@ function B.PlaceIn(key, id, link)
       Print(shown(id, link) .. (how == "stack" and ": this stack is kept, it's no longer sold." or " is kept: it's no longer sold by itself."))
       return B.Changed()
     end
-    if ns.KeepItem(id, true) then
+    if ns.KeepItem(id, true, from and from[1], from and from[2]) then
       local uses = ns.UsedFor(id, link)
       Print(shown(id, link) .. " is always kept" .. (uses[1] and (" (" .. uses[1] .. ")") or "") .. ".")
       return
@@ -1542,6 +1543,12 @@ function B.PlaceIn(key, id, link)
     if ns.Del.CantSell and ns.Del.CantSell(id) then
       Print(shown(id, link) .. " can't be sold: no vendor buys it.")
       return
+    end
+    -- (1 Jan) a spare copy of a set item: only this one, never "always"
+    if B.Sets and B.Sets.Of(id) then
+      ns.Del.SellStack(from[1], from[2], id)
+      Print(shown(id, link) .. ": this spare one is sold at the next vendor.")
+      return B.Changed()
     end
     if DB.assign then DB.assign[id] = nil end
     -- (15 Nov) a box asks how: always, all you have now, or just this stack
@@ -1560,10 +1567,15 @@ function B.PlaceIn(key, id, link)
       Print(shown(id, link) .. " is kept: Clean-up leaves it alone.")
       return B.Changed()
     end
-    if ns.KeepItem(id, true) then
+    if ns.KeepItem(id, true, from and from[1], from and from[2]) then
       local uses = ns.UsedFor(id, link)
       Print(shown(id, link) .. " is always kept" .. (uses[1] and (" (" .. uses[1] .. ")") or "") .. ".")
       return
+    end
+    if B.Sets and B.Sets.Of(id) then
+      ns.Del.JunkStack(from[1], from[2], id)
+      Print(shown(id, link) .. ": this spare one is sold at the next vendor, or thrown away when your bags are nearly full.")
+      return B.Changed()
     end
     local uses = ns.UsedFor(id, link)
     if #uses > 0 then
@@ -1612,7 +1624,11 @@ end
 local function placeHeld(key)
   local id, link = ns.CursorItem()
   if not id then return end
-  if B.Sets and B.Sets.Of(id) then ClearCursor() return B.SetRefuse(id, link) end
+  if B.Sets and B.Sets.Of(id) then
+    local hb, hs
+    if B.HeldSlot then hb, hs = B.HeldSlot(id) end
+    if B.Sets.Kept(id, hb, hs) then ClearCursor() return B.SetRefuse(id, link) end
+  end
   if (key == "junk" or key == "sell") and ns.CursorLocked and ns.CursorLocked(id) then ClearCursor() return ns.LockRefuse(link, "it isn't sold or deleted") end -- (28 Nov)
   -- (the padlock is for arranging groups: taking something off Sell or Junk still works with it on)
   local heldWas = kindOfHeld(id)
@@ -2445,7 +2461,7 @@ local function show(e, x, y, text, withDot)
   local d = deco[b]
   -- (19 Nov) a locked set item: a see-through red cover that takes the mouse (Sets.lua)
   if B.Sets then
-    local inSet = not e.empty and e.id and B.Sets.Of(e.id) and true or false
+    local inSet = not e.empty and e.id and B.Sets.Kept(e.id, e.bag, e.slot) and true or false
     B.Sets.Cover(b, e, inSet or (e.locked and true or false), e.locked and "lock" or "set") -- (28 Nov: locked items too)
   end
   if B.PickCover then B.PickCover(b, e) end -- (28 Nov: picking items for a box)
@@ -2519,7 +2535,7 @@ local function show(e, x, y, text, withDot)
     for _, t in ipairs(d.lines) do t:Hide() end
     -- (19 Nov) an item in one of your equipment sets: a red border round its slot (he: "slot should be
     -- red like some kind a red border, that armor cant be moved from there")
-    if not e.empty and e.id and B.Sets and B.Sets.Of(e.id) then
+    if not e.empty and e.id and B.Sets and B.Sets.Kept(e.id, e.bag, e.slot) then
       d.thick = true
       for i, t in ipairs(d.lines) do
         if i <= 2 then t:SetHeight(2) else t:SetWidth(2) end
@@ -3549,7 +3565,9 @@ f:SetScript("OnUpdate", function(_, dt)
     held = id
     -- (19 Nov, 21:16) an item of one of your equipment sets stays where it is: picked up, it can only go
     -- onto your character (no group slots, no space opening, not lifted out, the boxes and Hidden refuse it)
-    B.heldSet = id and B.Sets and B.Sets.Of(id) and true or nil
+    local hb, hs
+    if id and B.Sets and B.Sets.Of(id) and B.HeldSlot then hb, hs = B.HeldSlot(id) end
+    B.heldSet = id and B.Sets and B.Sets.Kept(id, hb, hs) and true or nil
     if B.HeldChanged then pcall(B.HeldChanged, id) end
     hoverKey = nil
     hoverBox:Hide()
@@ -4860,7 +4878,12 @@ end)()
     return (n > 0 and ("|cffffd100" .. n .. (n == 1 and " stack is" or " stacks are") .. " waiting" .. (M.To() ~= "" and (" for " .. M.To()) or "") .. ".|r\n") or "") ..
       "Send things to a friend or another of your characters. Click: open the delivery bag, type a name and Alt + click items to put them in. Send it at a mailbox."
   end, function() if B.Mail then B.Mail.Toggle() end end, "RucksackBagsMailButton")
-  local list = { haul, track, B.restockBtn, hiddenBtn, B.autoBtn, quests, mail } -- (28 Nov: Auto sort is back, he wants it)
+  -- (1 Jan) the keyring (Keys.lua): last in the row, and only there once you have a key
+  local keys = iconButton(tools, 30, "keys", "Keyring", function()
+    local n = B.Keys and B.Keys.Count() or 0
+    return "You have " .. n .. (n == 1 and " key" or " keys") .. ". Click: open or close your keyring."
+  end, function() if B.Keys then B.Keys.Toggle() end end, "RucksackBagsKeyButton")
+  local list = { haul, track, B.restockBtn, hiddenBtn, B.autoBtn, quests, mail, keys } -- (28 Nov: Auto sort is back, he wants it)
   B.sideBtn:SetParent(f)
   B.sideBtn:SetScale(S)
   B.sideBtn:ClearAllPoints()
@@ -4877,6 +4900,8 @@ end)()
     local H = ns.Haul
     lightUp(haul, H and H.Running and H.Running() and not (H.cur and H.cur.paused) or false)
     lightUp(mail, B.Mail and B.Mail.Shown() or false)
+    lightUp(keys, B.Keys and B.Keys.Shown() or false)
+    keys:SetShown(B.Keys and B.Keys.Count() > 0 or false)
   end
   local draw = B.Draw
   B.Draw = function(...)
@@ -4887,6 +4912,11 @@ end)()
   table.insert(ns.onLogin, function() pcall(B.PaintTools) end) -- (28 Nov: Auto sort keeps your choice)
 end)()
 
+-- (1 Jan) a spare copy of a set item on Always: that list goes by item, so the set's own would be on it too
+function B.SpareOnce(id, link)
+  Print((link or ns.NameOf(id) or "That item") .. " is a spare of an item in one of your equipment sets: put it in Once, so only this one goes.")
+  B.Changed()
+end
 -- (19 Nov) a set item dropped somewhere it can't go: it goes back, and chat says why
 function B.SetRefuse(id, link)
   local r = B.Sets and B.Sets.Of(id)

@@ -86,7 +86,7 @@ function M.Add(bag, slot, quiet)
   local id, _, link = ns.SlotInfo(bag, slot)
   local m = rec(true)
   if not id or not m or not B.IS_BAG[bag] then return false end
-  if B.Sets and B.Sets.Of and B.Sets.Of(id) and B.SetRefuse then B.SetRefuse(id, link) return false end
+  if B.Sets and B.Sets.Kept and B.Sets.Kept(id, bag, slot) and B.SetRefuse then B.SetRefuse(id, link) return false end
   if ns.ItemLocked and ns.ItemLocked(bag, slot, id) then ns.LockRefuse(link, "it can't be mailed") return false end
   local why = whyNot(bag, slot, id, link)
   if why then Print(shown(id, link) .. " can't be mailed: " .. why .. ".") return false end
@@ -203,23 +203,66 @@ local function waitFor(r, sec, fn) -- fn runs later, only if nothing else happen
   C_Timer.After(sec, function() if run == r and r.id == id then fn() end end)
 end
 
+-- (26 Dec, a friend's "the mailbox didn't answer") a letter sent by the game's own window or another mail addon
+-- (Postal mails an item on Alt + click by itself) is on its way: the game ignores ours until that one is done
+local mine, other = false, nil
+if hooksecurefunc and SendMail then
+  hooksecurefunc("SendMail", function()
+    if not mine and not (run and run.phase == "sent") then other = GetTime() end
+  end)
+end
+local function otherOnItsWay() return other ~= nil and GetTime() - other < 10 end
+
+local step
+-- this letter went: off the list, on to the next
+local function delivered(r)
+  local m = rec()
+  for _, it in ipairs(r.batch) do if m and m.items then m.items[it.key] = nil end end
+  if r.quiet and r.noClick and B.db then B.db.mailByClick = true end -- (ignored by itself, fine on a click)
+  r.sent, r.stacks = r.sent + 1, r.stacks + #r.batch
+  r.phase, r.batch, r.quiet = "attach", {}, nil
+  if r.sent == 1 then remember(r.to) end
+  waitFor(r, 0.5, step)
+  M.Paint()
+end
+-- no answer yet: look at what really happened instead of guessing
+local function look()
+  local r = run
+  local left = 0
+  for _, it in ipairs(r.batch) do
+    if ns.LockKey(it.bag, it.slot) == it.key then left = left + 1 end
+  end
+  local waiting = attached()
+  if left == 0 and not waiting then return delivered(r) end -- (out of your bags: it went)
+  r.looks = (r.looks or 0) + 1
+  if r.looks < 4 then return waitFor(r, 2, look) end
+  if waiting and r.tries < 2 then
+    -- the game ignored it: the letter is still there, ready for a real click
+    r.phase, r.quiet = "ready", true
+    r.id = (r.id or 0) + 1
+    Print("the game didn't take that letter. Click Send once more.")
+    return M.Paint()
+  end
+  abort("the game doesn't answer. Your items are still in your bags and in the delivery: open the mailbox again and try Send.")
+end
+
 local function sendNow()
   local r = run
-  r.phase, r.sentAt = "sent", GetTime()
+  r.phase, r.sentAt, r.looks = "sent", GetTime(), 0
   r.tries = (r.tries or 0) + 1
-  waitFor(r, 15, function()
-    abort("the mailbox didn't answer. What's left is still in your delivery: try Send again.")
-  end)
+  if r.tries == 1 then r.noClick = not r.click end
+  waitFor(r, 3, look)
   local n, first = #r.batch, r.batch[1]
   local subject = "Rucksack Delivery"
   if n == 1 and first then
     subject = (ns.NameOf(first.id) or subject) .. (first.count > 1 and (" x" .. first.count) or "")
   end
+  mine = true
   SendMail(r.to, subject, "")
+  mine = false
   M.Paint()
 end
 
-local step
 local function check() -- are they all attached yet?
   local r = run
   for i = 1, #r.batch do
@@ -245,6 +288,11 @@ step = function()
   local r = run
   if not r then return end
   if not atBox then return finish() end
+  if otherOnItsWay() then return waitFor(r, 0.3, step) end
+  if not r.began then
+    if attached() then return finish("there are already items in the game's own mail window: send that letter or take them out first.") end
+    r.began = true
+  end
   if CursorHasItem and CursorHasItem() then
     r.held = (r.held or 0) + 1
     if r.held > 40 then return finish("put down the item you're holding, then click Send again.") end
@@ -300,7 +348,6 @@ function M.Send()
   if same(to, UnitName("player") or "") then Print("that's you: the game doesn't let you mail yourself.") return end
   if #M.List() == 0 then Print("your delivery is empty: Alt + click items in your bag to put them in.") return end
   if not atBox then Print("go to a mailbox first, then click Send.") return end
-  if attached() then Print("there are already items in the game's own mail window: send that letter or take them out first.") return end
   run = { to = to, sent = 0, stacks = 0, letters = M.Letters(), click = true }
   step()
   if run then run.click = nil end
@@ -312,27 +359,28 @@ for _, e in ipairs({ "MAIL_SHOW", "MAIL_CLOSED", "MAIL_SEND_SUCCESS", "MAIL_FAIL
 end
 ev:SetScript("OnEvent", function(_, e, a1)
   if e == "MAIL_SHOW" then
-    atBox = true
+    atBox, other = true, nil
+    if SendMailFrame and SendMailFrame.HookScript and not M.pageHook then -- (the hint about Postal follows the page)
+      M.pageHook = true
+      SendMailFrame:HookScript("OnShow", function() M.Paint() end)
+      SendMailFrame:HookScript("OnHide", function() M.Paint() end)
+    end
     C_Timer.After(0.1, function() -- (a moment later: Bags opens the bag on the same event)
       if atBox and #M.List() > 0 then M.Toggle(true) else M.Paint() end
     end)
   elseif e == "MAIL_CLOSED" then
-    atBox = false
+    atBox, other = false, nil
     if run then -- (the game gives attached items back by itself)
       local r = run
       finish(r.sent > 0 and ("the mailbox closed: " .. stacks(r.stacks) .. " went to " .. r.to .. ", the rest is still in your delivery.") or nil)
     else M.Paint() end
   elseif e == "MAIL_SEND_SUCCESS" then
+    if other then other = nil return end -- (not our letter)
     local r = run
-    if not r or r.phase ~= "sent" then return end
-    local m = rec()
-    for _, it in ipairs(r.batch) do if m and m.items then m.items[it.key] = nil end end
-    r.sent, r.stacks = r.sent + 1, r.stacks + #r.batch
-    r.phase, r.batch = "attach", {}
-    if r.sent == 1 then remember(r.to) end
-    M.Paint()
-    waitFor(r, 0.5, step)
+    if not r or not (r.phase == "sent" or (r.phase == "ready" and r.quiet)) then return end -- (or a very late answer)
+    delivered(r)
   elseif e == "MAIL_FAILED" then
+    if other then other = nil return end
     local r = run
     if not r or r.phase ~= "sent" then return end
     abort("the game didn't send it to " .. r.to .. ". Check the name (and that their mailbox isn't full). " ..
@@ -542,6 +590,7 @@ function M.Paint()
     end
   end
   hint:SetShown(#list == 0)
+  hint:SetText("Alt + click items in your bag, or drop them here." .. (atBox and Postal and SendMailFrame and SendMailFrame:IsVisible() and " |cffffd100Postal uses Alt + click too: go to the Inbox page first.|r" or ""))
   local rows = math.ceil(math.min(n + 1, COLS * ROWS) / COLS)
   body:SetHeight(rows * PITCH - 3)
   local over = #list - n
@@ -597,7 +646,7 @@ local function slotsOf(e)
   if e.side or not e.total or not e.count or e.total <= e.count then return { { e.bag, e.slot } } end
   for bag in pairs(B.IS_BAG) do
     for slot = 1, (C.GetContainerNumSlots(bag) or 0) do
-      if ns.SlotInfo(bag, slot) == e.id and not B.BankSlot(bag, slot, e.id) and not (ns.ItemLocked and ns.ItemLocked(bag, slot, e.id))
+      if ns.SlotInfo(bag, slot) == e.id and not (B.Sets and B.Sets.Kept(e.id, bag, slot)) and not B.BankSlot(bag, slot, e.id) and not (ns.ItemLocked and ns.ItemLocked(bag, slot, e.id))
         and not (ns.Del and ns.Del.SlotJunk and ns.Del.SlotJunk(bag, slot, e.id)) then t[#t + 1] = { bag, slot } end
     end
   end
@@ -611,6 +660,14 @@ function B.MailAlt(e, button)
     if not isIn then return false end
   elseif button ~= "LeftButton" or not M.Shown() then return false end
   if run then Print("wait until this delivery is sent.") return true end
+  -- (26 Dec) another mail addon with the same click (Postal) has just put it in the game's own letter
+  if not isIn and atBox then
+    local it = C.GetContainerItemInfo(e.bag, e.slot)
+    if it and it.isLocked then
+      Print(shown(e.id, e.link) .. ": another addon took this one for the game's own letter (Postal uses Alt + click too). Go to the Inbox page and Alt + click works for the delivery only.")
+      return true
+    end
+  end
   for _, s in ipairs(slotsOf(e)) do
     if isIn then M.Remove(s[1], s[2], true) elseif not M.Add(s[1], s[2], true) then break end
   end

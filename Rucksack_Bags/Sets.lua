@@ -19,6 +19,7 @@ local S = {}
 B.Sets = S
 
 local cache, cacheAt, cacheSig = {}, -10, nil
+local own, ownAt -- (1 Jan: which copies are the sets' own, see pieces below)
 S.names = {}
 
 local function irID(s)
@@ -32,6 +33,7 @@ function S.Read(force)
   local now = GetTime and GetTime() or 0
   if not force and now - cacheAt < 2 then return cache end
   cacheAt = now
+  if force then own = nil end
   local of, names, n = {}, {}, 0
   local function add(name, slotIDs)
     n = n + 1
@@ -80,6 +82,98 @@ function S.Of(id)
   if not id then return nil end
   return S.Read()[id]
 end
+-- (1 Jan 2027) A player: "Duplicates of items in equipment sets cannot be sold or deleted ... this forces
+-- us to repeatedly modify equipment sets to sell the duplicates". So: which copies are the sets' own. The
+-- game says where each piece of a set is (GetItemLocations); ItemRack's are told apart by enchant and
+-- suffix ("of the Bear" and "of the Eagle" are one item number). Any other copy is a spare: you can sell,
+-- delete, mail or disenchant it by hand. Clean-up's own rules still leave every copy alone, and when it
+-- isn't certain which copy is the set's, all of them are kept.
+local function sigOf(s)
+  if type(s) ~= "string" then return nil end
+  s = s:match("item:([%-%d:]+)") or s
+  local id, ench, suf = s:match("^(%d+):(%d*):%d*:%d*:%d*:%d*:(%-?%d*)")
+  if not id then return nil end
+  return tonumber(id) .. ":" .. (tonumber(ench) or 0) .. ":" .. (tonumber(suf) or 0), tonumber(id)
+end
+local function pieces()
+  local now = GetTime and GetTime() or 0
+  if own and ownAt == now then return own end -- (once per drawn picture)
+  local keep, unsure = {}, {}
+  own, ownAt = { keep = keep, unsure = unsure }, now
+  local ES = C_EquipmentSet
+  if ES and ES.GetEquipmentSetIDs then
+    local ok, ids = pcall(ES.GetEquipmentSetIDs)
+    for _, setID in ipairs(ok and ids or {}) do
+      local okI, items = pcall(ES.GetItemIDs, setID)
+      local okL, locs
+      if ES.GetItemLocations and EquipmentManager_GetLocationData then okL, locs = pcall(ES.GetItemLocations, setID) end
+      if okI and type(items) == "table" then
+        local used = {}
+        for slot = 0, 19 do
+          local id = items[slot]
+          if id and id > 1 then
+            local loc = okL and type(locs) == "table" and locs[slot]
+            local key
+            if type(loc) == "number" and loc > 1 then
+              local okD, d = pcall(EquipmentManager_GetLocationData, loc)
+              if okD and type(d) == "table" then
+                if d.isBank then key = "bank:" .. loc
+                elseif d.isBags then if d.bag and ns.SlotInfo(d.bag, d.slot) == id then key = d.bag .. ":" .. d.slot end
+                elseif d.isPlayer and GetInventoryItemID("player", d.slot) == id then key = "worn:" .. d.slot end
+              end
+            end
+            if key and not used[key] then used[key] = true keep[key] = true else unsure[id] = true end
+          end
+        end
+      end
+    end
+  end
+  local IR = rawget(_G, "ItemRackUser")
+  if type(IR) == "table" and type(IR.Sets) == "table" then
+    local need, idOf = {}, {}
+    for name, set in pairs(IR.Sets) do
+      if type(name) == "string" and name:sub(1, 1) ~= "~" and type(set) == "table" and type(set.equip) == "table" then
+        local n = {}
+        for _, s in pairs(set.equip) do
+          local id = irID(s)
+          if id then
+            local sig = sigOf(s)
+            if sig then n[sig] = (n[sig] or 0) + 1 idOf[sig] = id else unsure[id] = true end
+          end
+        end
+        for sig, c in pairs(n) do need[sig] = math.max(need[sig] or 0, c) end
+      end
+    end
+    if next(need) then
+      for s = 1, 19 do
+        local sig = sigOf(GetInventoryItemLink("player", s))
+        if sig and (need[sig] or 0) > 0 then need[sig] = need[sig] - 1 end
+      end
+      for bag = 0, ns.LAST_BAG or 4 do
+        for slot = 1, (ns.GetNumSlots(bag) or 0) do
+          local _, _, link = ns.SlotInfo(bag, slot)
+          local sig = sigOf(link)
+          if sig and (need[sig] or 0) > 0 then need[sig] = need[sig] - 1 keep[bag .. ":" .. slot] = true end
+        end
+      end
+      for sig, c in pairs(need) do if c > 0 then unsure[idOf[sig]] = true end end -- (it isn't here: in the bank, or changed)
+    end
+  end
+  return own
+end
+-- this very copy isn't one of the sets' own
+function S.Spare(id, bag, slot)
+  if not id or not bag or not slot or bag < 0 or bag > (ns.LAST_BAG or 4) or not S.Of(id) then return false end
+  if ns.SlotInfo(bag, slot) ~= id then return false end
+  local o = pieces()
+  return not o.unsure[id] and not o.keep[bag .. ":" .. slot]
+end
+-- the set this copy is kept for, or nil (it's in no set, or it's a spare)
+function S.Kept(id, bag, slot)
+  local r = S.Of(id)
+  if not r or S.Spare(id, bag, slot) then return nil end
+  return r
+end
 -- for sorting: first set first, then the equipment slot
 function S.Order(id)
   local r = S.Of(id)
@@ -96,7 +190,8 @@ function S.Locked() return true end
 function S.SetLocked() end
 
 -- Clean-up keeps them
-table.insert(ns.keepers, function(id) return S.Of(id) ~= nil end)
+-- (1 Jan: with a bag and slot, asked about a copy you picked yourself: a spare one may go)
+table.insert(ns.keepers, function(id, bag, slot) return S.Kept(id, bag, slot) ~= nil end)
 
 local covers = setmetatable({}, { __mode = "k" })
 local function vendorOpen() return MerchantFrame and MerchantFrame.IsShown and MerchantFrame:IsShown() and true or false end

@@ -55,6 +55,8 @@ B, the bag buttons, vendors, mail and trades open Rucksack's bag. Items work as 
 
 **Rucksack Delivery:** the letter button in the bag opens a small post bag. Type a friend's or another character's name (or pick one), **Alt + click** items to put them in, and click **Send** at a mailbox. More than 12 stacks go in several letters by themselves. You can fill it anywhere: the items stay in your bags with a small letter on them and are never sold, deleted or banked while they wait. It never sends gold or COD.
 
+**Keyring:** the key button in the bag's tool row opens your keys in a small window (it's there once you have a key). The game's own key button opens it too.
+
 **Pick multiple:** click "Pick multiple" under Always, Once or Send to bank, click items in your bag (green border), then click the button again and they all go in that box. Escape cancels.
 
 **Auto sort button:** in the row under the bag. Off: nothing moves or re-sorts by itself; Tidy still sorts when clicked.
@@ -85,8 +87,8 @@ B, the bag buttons, vendors, mail and trades open Rucksack's bag. Items work as 
 - **Scrolls:** mage scrolls (Scroll: … and Spell Notes: …) have their own group, on to start; untick Scrolls under Groups shown on the Bags page.
 - **Empty groups** are hidden; while you hold an item, the groups you can drop it in show their green +.
 - **Quest marks:** a round gold **!** badge on an item that starts a quest, a gold border on quest items, and a round scroll badge on ordinary items one of your quests needs, with how many it still needs (they're kept for it).
-- **Tool row:** under Rucksack's icon: Haul, Track, Restock, Hidden (the Boxes corner button is in the header). The bags row opens between the header and it. **Look** goes Rows, Packed, One bag.
-- **Armour sets:** items in your equipment sets (the game's equipment manager or ItemRack) get their own group, first set first. Their slots have a red border; they stay where they are (you can still use them and put them on), and they're never moved to another group, sold, deleted or disenchanted until you take them out of the set.
+- **Tool row:** under Rucksack's icon: Haul, Track, Restock, Hidden, Auto sort, Quests, Delivery and your Keyring (the Boxes corner button is in the header). The bags row opens between the header and it. **Look** goes Rows, Packed, One bag.
+- **Armour sets:** items in your equipment sets (the game's equipment manager or ItemRack) get their own group, first set first. Their slots have a red border; they stay where they are (you can still use them and put them on), and they're never moved to another group, sold, deleted or disenchanted until you take them out of the set. Got one twice? The spare one is free: sell, delete, mail or disenchant it yourself.
 - New items, every empty slot, BoE and "open" tags, Tidy, merged or separate stacks, search, columns and size.
 
 ## Darkmoon Faire: tickets, turn-ins and prizes

@@ -137,14 +137,14 @@ function Sell.Items()
       -- (19 Nov) "Always [ ] sell" unticked: only the stacks marked once are sold
       -- (19 Nov) "Once [ ] sell" unticked: the once-marked stacks stay, unless the vendor button asked for them
       local onceOff = byHand and DB.onceSell == false and not Sell.forced[bag .. ":" .. slot]
-      if id and not toBank and not Sell.refused[id] and not onceOff and (byHand or not DB.keep[id]) and not ns.KeepItem(id) and (byHand or DB.alwaysSell ~= false) then
+      if id and not toBank and not Sell.refused[id] and not onceOff and (byHand or not DB.keep[id]) and not ns.KeepItem(id, nil, byHand and bag or nil, slot) and (byHand or DB.alwaysSell ~= false) then
         local _, _, quality, _, _, _, _, _, _, _, price = ns.GetInfo(link or id)
         price = price or 0
         if price > 0 then
           local grey = DB.sellGrey and quality == 0
           local listed = DB.sellList and ns.Del.OnList(id, bag, slot) and (DB.items[id] or (quality or 0) < 3 or ns.Del.ByRule(id, bag, slot) or (ns.Del.SlotJunk and ns.Del.SlotJunk(bag, slot, id)))
           -- (1.8.2) Sell: always sold here (never thrown away)
-          if not listed and ((DB.sell and DB.sell[id]) or marked) and not ns.KeepItem(id) then listed = true end
+          if not listed and ((DB.sell and DB.sell[id]) or marked) and not ns.KeepItem(id, nil, byHand and bag or nil, slot) then listed = true end
           local gear = not grey and not listed and Sell.CantUse(bag, slot, id, quality)
           if grey or listed or gear then
             local g = byID[id]
@@ -189,7 +189,7 @@ function Sell.WhyNot(id, link, bag, slot)
   if bag and ns.Bags and ns.Bags.MailSlot and ns.Bags.MailSlot(bag, slot, id) then return "it's waiting in your Rucksack Delivery." end
   local byHand = bag and ((ns.Del.SlotSell and ns.Del.SlotSell(bag, slot, id)) or (ns.Del.SlotJunk and ns.Del.SlotJunk(bag, slot, id)))
   if DB.keep[id] and not byHand then return "it's set to Keep on the Clean-up page." end
-  if ns.KeepItem(id) then
+  if ns.KeepItem(id, nil, byHand and bag or nil, slot) then
     if ns.Bags and ns.Bags.Sets and ns.Bags.Sets.Locked() and ns.Bags.Sets.Of(id) then return "it's in one of your equipment sets." end
     local uses = ns.UsedFor and ns.UsedFor(id, link) or {}
     return "it's always kept" .. (uses[1] and (" (" .. uses[1] .. ")") or "") .. "."
